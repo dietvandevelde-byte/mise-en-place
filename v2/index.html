@@ -159,7 +159,7 @@ main{padding:28px clamp(16px,3vw,44px) 70px;max-width:1500px;width:100%}
 .rhd .tt{flex:1}
 .rhd .ey{font-size:14px;font-weight:800;color:var(--ci);margin-bottom:4px}
 .rhd h2{font:800 clamp(26px,3vw,34px)/1.08 var(--hd);letter-spacing:-.01em;overflow-wrap:anywhere}
-.rbody{padding:20px 24px;overflow:auto;display:grid;gap:20px}
+.rbody{padding:20px 24px;overflow:auto;display:grid;gap:20px;grid-auto-rows:max-content;align-content:start}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .stat{background:var(--paper2);border-radius:14px;padding:12px;text-align:center}
 .stat b{display:block;font:800 26px/1.1 var(--hd)}
@@ -176,6 +176,24 @@ main{padding:28px clamp(16px,3vw,44px) 70px;max-width:1500px;width:100%}
 .steps li{counter-increment:s;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;margin-bottom:14px}
 .steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--cs);color:var(--ci);font-weight:800;font-size:14px;display:grid;place-items:center}
 .warnbox{background:light-dark(#FBF0D8,#3a2f17);color:light-dark(#6e4b0e,#f2d59a);border-radius:14px;padding:12px 16px}
+.warnbox .acts{margin-top:10px}
+.photo{position:relative;border-radius:16px;overflow:hidden;background:var(--paper2)}
+.photo img{display:block;width:100%;max-height:340px;object-fit:cover}
+.photo .acts{position:absolute;right:10px;bottom:10px}
+.photo .acts button{background:rgba(255,255,255,.92);color:#211E1A;border-color:transparent;min-height:38px}
+.addph{border:1.5px dashed var(--line2);background:transparent;color:var(--ink2);width:100%}
+.rcard img{display:block;width:100%;height:130px;object-fit:cover}
+.limits{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 16px;box-shadow:var(--shadow)}
+.limits b.h{font-size:14px;color:var(--ink2);margin-right:4px}
+.lim{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:5px 12px;font-weight:700;font-size:14px;background:var(--cs);color:var(--ci)}
+.lim.over{background:var(--dangers);color:var(--danger)}
+.lim .dot{background:var(--c)}
+.lim.over .dot{background:var(--danger)}
+.sug{display:grid;gap:6px;max-height:46vh;overflow:auto}
+.sug div{display:grid;grid-template-columns:110px 90px minmax(0,1fr);gap:10px;padding:8px 10px;border-radius:10px;background:var(--paper2);font-size:15px}
+.sug div span:first-child{font-weight:700}
+.sug div span:nth-child(2){color:var(--ink3);font-weight:600}
+@media(max-width:600px){.sug div{grid-template-columns:minmax(0,1fr)}}
 .rft{display:flex;gap:8px;padding:14px 24px;border-top:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
 .rft .grow{flex:1}
 @media(max-width:700px){.rcols{grid-template-columns:minmax(0,1fr)}.rhd,.rbody,.rft{padding-left:16px;padding-right:16px}}
@@ -295,10 +313,11 @@ const fmtNum=n=>{const fr=[[.25,'¼'],[.5,'½'],[.75,'¾']];const w=Math.floor(n
 const fmtK=n=>Math.round(n).toLocaleString('nl-BE');
 const pl=(n,a,b)=>n+' '+(n==1?a:b);
 const httpsUrl=u=>/^https:\/\//i.test(String(u||''))?String(u):'';
+const IMG=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const incomplete=r=>!(r.ingredients||[]).length||!String(r.instructions||'').trim();
 
 const S={db:null,sample:null,dl:null,loaded:false,recipes:new Map(),plan:new Map(),groc:{checked:{},extra:[]},
-  settings:{weekStartDow:6,portions:2,kcalGoal:1900},week:null,weekSet:false,tab:'week',editing:false,q:'',tag:'',trash:false,wide:true};
+  settings:{weekStartDow:6,portions:2,kcalGoal:1900,maxMeat:4,maxFish:3},week:null,weekSet:false,tab:'week',editing:false,q:'',tag:'',trash:false,wide:true};
 S.week=startOf(today(),6);
 let LS=null;try{LS=window.localStorage}catch(e){}
 const lsGet=(k,d)=>{try{const v=LS&&LS.getItem('mep2_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
@@ -399,11 +418,18 @@ function toast(msg,o={}){const t=$('#toast');clearTimeout(toastT);t.className=o.
 const recTitle=it=>{const r=it.recipeId&&S.recipes.get(it.recipeId);return r?r.title:(it.title||it.text||'')};
 const recOf=it=>{const r=it.recipeId&&S.recipes.get(it.recipeId);return r&&!r.deletedAt?r:null};
 function cellItems(date,slot){return[...S.plan.values()].filter(i=>i.date===date&&i.slot===slot).sort((a,b)=>(a.order||0)-(b.order||0))}
+const FISH=/vis\b|vissaus|zalm|scampi|garnal|tonijn|surimi|kabeljauw|pangasius|mossel|forel|makreel|ansjovis|inktvis|tielles|koolvis|heek|schol|zeebaars|dorade|krab|kreeft/;
+const MEAT=/kip|kalkoen|rund|varken|gehakt|\bspek|ham\b|achterham|hesp|worst|biefstuk|steak|\blam\b|lams|kalf|chicken|shoarma|kebab|chorizo|salami|pancetta|guanciale|lardons|gyros|kroket|bolognese|kastart|filet americain|eend|konijn/;
+function kind(r){if(!r)return '';const t=norm([r.title,...(r.ingredients||[]).map(i=>i.name)].join(' ')).replace(/\S*bouillon\S*/g,'');return FISH.test(t)?'vis':MEAT.test(t)?'vlees':''}
+function weekCounts(extra=[]){const c={vlees:0,vis:0};for(const it of [...S.plan.values(),...extra]){const k=kind(recOf(it));if(k)c[k]++}return c}
+function limitsHtml(){const c=weekCounts(),mm=Number(S.settings.maxMeat)||0,mf=Number(S.settings.maxFish)||0;if(!mm&&!mf)return '';
+ const one=(lbl,n,max,col)=>max?'<span class="lim c-'+col+(n>max?' over':'')+'"><span class="dot"></span>'+lbl+' '+n+' van '+max+(n>max?' · te veel':'')+'</span>':'';
+ return '<div class="limits"><b class="h">Deze week</b>'+one('Vlees',c.vlees,mm,'wine')+one('Vis',c.vis,mf,'teal')+'<span class="small mut">Limieten pas je aan bij Back-up en instellingen.</span></div>'}
 function dayKcal(d){let k=0;for(const it of S.plan.values()){if(it.date!==d)continue;const r=recOf(it);if(r&&r.kcal)k+=Number(r.kcal)||0}return k}
 function renderWeek(){
  const ws=S.week,days=[...Array(7)].map((_,i)=>addDays(ws,i)),t=today(),we=days[6],goal=Number(S.settings.kcalGoal)||0;
  let h='<div class="top"><div class="tt"><h1>Weekmenu</h1><p>'+esc(fmtDayLong(ws)+' – '+fmtDayLong(we)+' '+parse(we).getFullYear())+'</p></div>'
-  +'<div class="acts"><button id="w-share">'+ic('share')+'Delen</button><div class="wnav"><button class="ico" id="w-prev" aria-label="Vorige week">'+ic('chevL')+'</button><button class="now" id="w-now">Deze week</button><button class="ico" id="w-next" aria-label="Volgende week">'+ic('chevR')+'</button></div></div></div>';
+  +'<div class="acts"><button id="w-sug">'+ic('spark')+'Weekvoorstel</button><button id="w-share">'+ic('share')+'Delen</button><div class="wnav"><button class="ico" id="w-prev" aria-label="Vorige week">'+ic('chevL')+'</button><button class="now" id="w-now">Deze week</button><button class="ico" id="w-next" aria-label="Volgende week">'+ic('chevR')+'</button></div></div></div>';
  const kcTxt=k=>k?fmtK(k)+(goal?' / '+fmtK(goal):'')+' kcal':'';
  if(S.wide){
   h+='<div class="wk"><div class="corner">Week</div>';
@@ -413,7 +439,7 @@ function renderWeek(){
     for(const it of cellItems(d,k)){const r=recOf(it);
      h+='<button class="meal c-'+col+(it.recipeId?'':' txt')+'" draggable="true" data-id="'+esc(it.id)+'"><span class="t">'+esc(recTitle(it))+'</span>'+(it.recipeId?'<small>'+(r&&r.kcal?esc(fmtK(r.kcal))+' kcal · ':'')+esc(pl(it.portions||1,'portie','porties'))+(r?'':' · recept weg')+'</small>':'')+'</button>'}
     h+='<button class="add" data-add aria-label="Toevoegen op '+esc(fmtDayLong(d))+', '+n+'">+</button></div>'}});
-  h+='</div><p class="hint">Klik op een gerecht om het recept te zien. Sleep een gerecht naar een andere dag om het te verplaatsen; houd Ctrl ingedrukt tijdens het slepen om het te kopiëren.</p>';
+  h+='</div>'+limitsHtml()+'<p class="hint">Klik op een gerecht om het recept te zien. Sleep een gerecht naar een andere dag om het te verplaatsen; houd Ctrl ingedrukt tijdens het slepen om het te kopiëren.</p>';
  } else {
   h+='<div class="days">';
   for(const d of days){const k=dayKcal(d);
@@ -423,11 +449,11 @@ function renderWeek(){
      +(its.length?its.map(it=>{const r=recOf(it);return '<button class="it'+(it.recipeId?'':' txt')+'" data-id="'+esc(it.id)+'"><span>'+esc(recTitle(it))+'</span><small>'+(r&&r.kcal?esc(fmtK(r.kcal))+' kcal':'')+'</small></button>'}).join(''):'<span class="empty-s">—</span>')
      +'</div><button class="plus" data-add aria-label="Toevoegen op '+esc(fmtDayLong(d))+', '+n+'">+</button></div>'}
    h+='</div>'}
-  h+='</div>';
+  h+='</div>'+limitsHtml();
  }
  const v=$('#v-week');v.innerHTML=h;
  $('#w-prev').onclick=()=>setWeek(addDays(S.week,-7));$('#w-next').onclick=()=>setWeek(addDays(S.week,7));
- $('#w-now').onclick=()=>setWeek(startOf(today(),Number(S.settings.weekStartDow)||0));$('#w-share').onclick=openShare;
+ $('#w-now').onclick=()=>setWeek(startOf(today(),Number(S.settings.weekStartDow)||0));$('#w-share').onclick=openShare;$('#w-sug').onclick=openSuggest;
 }
 {const v=$('#v-week');
  v.addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(a){const c=a.closest('[data-date]');openItem({date:c.dataset.date,slot:c.dataset.slot});return}
@@ -476,6 +502,30 @@ function openItem(it){
 function delItem(it){if(!need())return;const copy={...it};delete copy.id;
  save('plan/'+it.id,()=>S.db.doc('plan/'+it.id).delete());
  toast('"'+recTitle(it)+'" verwijderd uit het weekmenu.',{undo:()=>save('plan/'+it.id,()=>S.db.doc('plan/'+it.id).set(copy))})}
+
+function suits(r,slot){const g=guessCat(r),n=(r.ingredients||[]).length,k=Number(r.kcal)||0;if(slot==='ontbijt')return /ontbijt/.test(g)&&n>=2;if(slot==='extra')return /tussendoor|snack|apero/.test(g)||n<=2;return !/ontbijt|tussendoor|snack|apero/.test(g)&&n>=3&&(!k||k>=200)}
+function makeSuggestion(slots){const days=[...Array(7)].map((_,i)=>addDays(S.week,i));const pool=[...S.recipes.values()].filter(r=>!r.deletedAt&&!incomplete(r));
+ const used=new Set([...S.plan.values()].map(i=>i.recipeId).filter(Boolean));const out=[];const mm=Number(S.settings.maxMeat)||Infinity,mf=Number(S.settings.maxFish)||Infinity;
+ const ok=c=>r=>{const k=kind(r);return !(k==='vlees'&&c.vlees>=mm)&&!(k==='vis'&&c.vis>=mf)};
+ for(const d of days)for(const s of slots){if(cellItems(d,s).length)continue;const c=weekCounts(out);
+  let cand=pool.filter(r=>suits(r,s)&&!used.has(r.id)).filter(ok(c));
+  if(!cand.length)cand=pool.filter(r=>suits(r,s)).filter(ok(c));
+  if(!cand.length)continue;const r=cand[Math.floor(Math.random()*cand.length)];used.add(r.id);
+  out.push({date:d,slot:s,recipeId:r.id,title:r.title,text:null,portions:Number(S.settings.portions)||2,order:Date.now()+out.length})}
+ return out}
+function openSuggest(){const saved=lsGet('sugSlots',['lunch','diner']);let sug=[];
+ const d=dlg('<h2>Weekvoorstel</h2><p class="mut" style="margin:0">Vult de lege plekken van deze week met recepten uit je bibliotheek. Wat al ingepland staat, blijft staan. Het voorstel houdt rekening met je limieten voor vlees en vis en herhaalt geen recepten. Onvolledige recepten worden overgeslagen.</p>'
+  +'<div class="chips">'+SLOTS.map(([k,n])=>'<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" value="'+k+'" style="width:20px;min-height:0"'+(saved.includes(k)?' checked':'')+'> '+n+'</label>').join('')+'</div>'
+  +'<div class="sug" id="sg-list"></div><p class="small mut" id="sg-lim" style="margin:0"></p>'
+  +'<div class="dfoot"><button value="cancel" class="left">Annuleren</button><button type="button" id="sg-again">Ander voorstel</button><button type="button" class="pri" id="sg-ok">Inplannen</button></div>');
+ const run=()=>{const sl=$$('input[type=checkbox]:checked',d).map(c=>c.value);lsSet('sugSlots',sl);sug=makeSuggestion(sl);
+  $('#sg-list').innerHTML=sug.length?sug.map(x=>'<div><span>'+esc(fmtDay(x.date))+'</span><span>'+esc(slotName(x.slot))+'</span><span>'+esc(x.title)+'</span></div>').join(''):'<p class="mut" style="margin:0">Geen lege plekken om te vullen, of geen passende recepten.</p>';
+  const c=weekCounts(sug);$('#sg-lim').textContent='Met dit voorstel: vlees '+c.vlees+(S.settings.maxMeat?' van '+S.settings.maxMeat:'')+', vis '+c.vis+(S.settings.maxFish?' van '+S.settings.maxFish:'')+' deze week.';$('#sg-ok').disabled=!sug.length};
+ $$('input[type=checkbox]',d).forEach(c=>c.onchange=run);run();
+ $('#sg-again').onclick=run;
+ $('#sg-ok').onclick=()=>{if(!need())return;const ids=sug.map(()=>uid());const list=sug;d.close();
+  list.forEach((x,i)=>save('plan/'+ids[i],()=>S.db.doc('plan/'+ids[i]).set(x)));
+  toast(pl(list.length,'gerecht','gerechten')+' ingepland.',{undo:()=>ids.forEach(id=>save('plan/'+id,()=>S.db.doc('plan/'+id).delete()))})}}
 
 function shareText(slots){const days=[...Array(7)].map((_,i)=>addDays(S.week,i));
  let out='Weekmenu '+fmtDay(days[0])+' – '+fmtDay(days[6])+'\n';
@@ -532,7 +582,7 @@ function renderRecList(){if(S.tab!=='recepten'||!$('#r-grid'))return;
  $('#r-tags').innerHTML=S.trash?'':'<button class="chip" data-tag="" aria-pressed="'+(!S.tag)+'">Alle</button>'+allTags().slice(0,14).map(t=>'<button class="chip" data-tag="'+esc(t)+'" aria-pressed="'+(t===S.tag)+'">'+esc(t[0].toUpperCase()+t.slice(1))+'</button>').join('')
   +(incN?'<button class="chip warn" data-tag="__inc" aria-pressed="'+(S.tag==='__inc')+'">Onvolledig ('+incN+')</button>':'');
  $('#r-grid').innerHTML=rs.length?'<div class="rgrid">'+rs.map(r=>{const col=catCol(r),inc=incomplete(r);
-   return '<button class="rcard c-'+col+'" data-id="'+esc(r.id)+'"><span class="band">'+esc(guessCat(r)[0].toUpperCase()+guessCat(r).slice(1))+'</span><span class="bd"><h3>'+esc(r.title)+'</h3><span class="mt">'
+   return '<button class="rcard c-'+col+'" data-id="'+esc(r.id)+'"><span class="band">'+esc(guessCat(r)[0].toUpperCase()+guessCat(r).slice(1))+'</span>'+(IMG.test(r.thumb||'')?'<img alt="" src="'+esc(r.thumb)+'">':'')+'<span class="bd"><h3>'+esc(r.title)+'</h3><span class="mt">'
     +(r.kcal?'<span class="kcal">'+esc(fmtK(r.kcal))+' <small>kcal</small></span>':'')+(r.prepTime?'<span class="pill">'+ic('clock')+esc(r.prepTime)+' min</span>':'')+'<span class="pill">'+ic('user')+esc(r.portions||1)+'</span>'
     +(inc?'<span class="pill w">'+ic('warn')+(!(r.ingredients||[]).length?'geen ingrediënten':'geen bereiding')+'</span>':'')+'</span></span></button>'}).join('')+'</div>'
   :'<div class="empty">'+(S.trash?'De prullenbak is leeg.':(all.length?'Geen recepten gevonden.':(S.loaded||S.noDb?'Nog geen recepten. Maak er een aan, lees er een in met Claude, of haal je oude recepten terug via Back-up en instellingen.':'Laden…')))+'</div>';
@@ -549,11 +599,13 @@ function showRecipe(r,planned){
  const col=catCol(r);let por=Number(planned?planned.portions:r.portions)||1;const base=Number(r.portions)||1;
  const steps=String(r.instructions||'').split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);const src=httpsUrl(r.source);const ings=r.ingredients||[];
  const ingHtml=()=>ings.map(i=>{const q=num(i.qty);return '<li><b>'+esc([q?fmtNum(q*por/base):'',i.unit||''].join(' ').trim())+'</b><span>'+esc(i.name)+'</span></li>'}).join('');
- const ey=planned?slotName(planned.slot)+' · '+fmtDayLong(planned.date):((r.cats||[]).join(' · ')||guessCat(r).replace(/^./,c=>c.toUpperCase()));
+ const ey=planned?slotName(planned.slot)+' · '+fmtDayLong(planned.date):((r.cats||[]).join(' · ')||guessCat(r)).replace(/^./,c=>c.toUpperCase());
  let warn='';
- if(!r.deletedAt&&(!ings.length||!steps.length))warn='<div class="warnbox"><b>Dit recept is onvolledig</b>: '+(!ings.length&&!steps.length?'er staan geen ingrediënten en geen bereiding in.':!ings.length?'er staan geen ingrediënten in.':'er staat geen bereiding in.')+' Zo stond het al in de oude app. Vul het aan met Bewerken'+(S.sample?', of lees het opnieuw in met Claude'+(src?' vanaf de bronpagina hieronder':''):'')+'.</div>';
+ if(!r.deletedAt&&(!ings.length||!steps.length))warn='<div class="warnbox"><b>Dit recept is onvolledig</b>: '+(!ings.length&&!steps.length?'er staan geen ingrediënten en geen bereiding in.':!ings.length?'er staan geen ingrediënten in.':'er staat geen bereiding in.')+' Zo stond het al in de oude app. Laat Claude een voorstel maken op basis van de naam'+(ings.length?' en de ingrediënten':'')+', of vul het zelf aan met Bewerken.'+(src?' Heb je de bronpagina nog, plak dan de tekst ervan via Inlezen met Claude: dan krijg je het echte recept.':'')+(S.sample?'<div class="acts"><button type="button" class="pri" id="d-ai">'+ic('spark')+'Aanvullen met Claude</button></div>':'')+'</div>';
  const d=dlg('<div class="rhd c-'+col+'"><div class="tt"><div class="ey">'+esc(ey)+'</div><h2>'+esc(r.title)+'</h2></div><button value="cancel" class="x" aria-label="Sluiten">'+ic('x')+'</button></div>'
   +'<div class="rbody">'+warn
+  +(r.thumb?'<div class="photo"><img id="ph-img" alt="Foto van '+esc(r.title)+'" src="'+(IMG.test(r.thumb)?esc(r.thumb):'')+'">'+(r.deletedAt?'':'<div class="acts"><button type="button" id="ph-ch">Andere foto</button><button type="button" id="ph-rm">Verwijderen</button></div>')+'</div>':(r.deletedAt?'':'<button type="button" class="addph" id="ph-add">'+ic('plus')+'Foto toevoegen</button>'))
+  +'<input type="file" id="ph-file" accept="image/jpeg,image/png,image/webp" hidden>'
   +'<div class="stats"><div class="stat"><b>'+(r.kcal?esc(fmtK(r.kcal)):'–')+'</b><span>kcal per portie</span></div>'
   +'<div class="stat"><div class="step"><button type="button" id="p-m" aria-label="Minder porties">−</button><b id="p-n">'+esc(fmtNum(por))+'</b><button type="button" id="p-p" aria-label="Meer porties">+</button></div><span>'+(planned?'porties ingepland':'porties')+'</span></div>'
   +'<div class="stat"><b>'+(r.prepTime?esc(r.prepTime):'–')+'</b><span>minuten</span></div></div>'
@@ -568,6 +620,15 @@ function showRecipe(r,planned){
  if(r.deletedAt){$('#d-restore').onclick=()=>{if(!need())return;save('recipes/'+r.id,()=>S.db.doc('recipes/'+r.id).update({deletedAt:null}));d.close();toast('Recept teruggezet.')};
   let armed=0;$('#d-purge').onclick=e=>{if(!need())return;if(Date.now()-armed>4000){armed=Date.now();e.currentTarget.textContent='Zeker? Klik nog eens';return}d.close();save('recipes/'+r.id,()=>S.db.doc('recipes/'+r.id).delete())};return}
  $('#d-edit').onclick=()=>openEditor(r);
+ if($('#d-ai'))$('#d-ai').onclick=()=>completeAI(r);
+ if(r.thumb&&S.db)S.db.doc('photos/'+r.id).get().then(x=>{const v=x.exists&&x.data().data;if(v&&IMG.test(v)&&$('#ph-img'))$('#ph-img').src=v}).catch(()=>{});
+ const pick=()=>$('#ph-file').click();if($('#ph-add'))$('#ph-add').onclick=pick;if($('#ph-ch'))$('#ph-ch').onclick=pick;
+ if($('#ph-rm'))$('#ph-rm').onclick=()=>{if(!need())return;save('recipes/'+r.id,()=>S.db.doc('recipes/'+r.id).update({thumb:null}));save('photos/'+r.id,()=>S.db.doc('photos/'+r.id).delete());const nr={...r,thumb:null};S.recipes.set(r.id,nr);showRecipe(nr,planned)};
+ $('#ph-file').onchange=async e=>{const f=e.target.files[0];if(!f||!need())return;let thumb,full;
+  try{thumb=await shrink(f,420,.72,60000);full=await shrink(f,1200,.82,230000)}catch(err){toast('Deze foto kon ik niet lezen. Kies een JPG of PNG.',{err:true});return}
+  const ok=await save('photos/'+r.id,()=>S.db.doc('photos/'+r.id).set({data:full,updatedAt:Date.now()}));if(!ok)return;
+  await save('recipes/'+r.id,()=>S.db.doc('recipes/'+r.id).update({thumb}));
+  const nr={...r,thumb};S.recipes.set(r.id,nr);showRecipe(nr,planned);toast('Foto opgeslagen.')};
  if(planned){$('#d-unplan').onclick=()=>{d.close();delItem(planned)};
   $('#d-move').onclick=()=>openItem({...planned,portions:por})}
  else{$('#d-plan').onclick=()=>{const ws=S.week;let date=today();if(date<ws||date>addDays(ws,6))date=ws;openItem({date,slot:'diner',recipeId:r.id,portions:por})};
@@ -575,6 +636,20 @@ function showRecipe(r,planned){
    toast('"'+r.title+'" staat in de prullenbak.',{undo:()=>save('recipes/'+r.id,()=>S.db.doc('recipes/'+r.id).update({deletedAt:null}))})}}
 }
 
+async function shrink(file,max,q,limit){const bmp=await createImageBitmap(file);const w=bmp.width,h=bmp.height;let sc=Math.min(1,max/Math.max(w,h));
+ for(let k=0;k<10;k++){const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  const u=c.toDataURL('image/jpeg',q);if(u.length<=limit)return u;if(q>.5)q-=.1;else sc*=.8}
+ throw new Error('te groot')}
+async function completeAI(r){
+ dlg('<h2>Aanvullen met Claude</h2><p class="mut" style="margin:0">Claude stelt ingrediënten en een bereiding voor die passen bij <b>'+esc(r.title)+'</b>'+((r.ingredients||[]).length?' en de ingrediënten die er al staan':'')+'. Dat is een voorstel, niet je oorspronkelijke recept: je kijkt het na en past het aan voor je opslaat.</p><p id="c-st" class="small mut" style="margin:0" aria-live="polite">Claude denkt na. Dit duurt meestal 10 tot 40 seconden…</p><div class="dfoot"><button value="cancel" id="c-cancel">Annuleren</button></div>');
+ aiCtl=new AbortController();$('#c-cancel').onclick=()=>aiCtl&&aiCtl.abort();
+ const have=(r.ingredients||[]).map(i=>[i.qty,i.unit,i.name].filter(x=>x!=null&&x!=='').join(' ')).join('; ');
+ const prompt=AI_PROMPT+'\nEr is geen recepttekst. Er is enkel dit bekend:\n- naam: '+r.title+'\n- porties: '+(r.portions||1)+(have?'\n- ingrediënten die er al staan: '+have:'')+(r.instructions?'\n- bereiding die er al staat: '+r.instructions:'')+'\nStel een volledig, gangbaar recept voor dat bij deze naam past, zoals je het in een Vlaamse thuiskeuken zou maken, voor het aantal porties hierboven. Gebruik de ingrediënten die er al staan en vul aan wat ontbreekt. Is het geen echt gerecht maar één product (zoals melk of fruit), geef dan dat ene ingrediënt met een gangbare portie en een korte bereiding.';
+ try{const res=await S.sample.json(prompt,{signal:aiCtl.signal});if(!res||typeof res!=='object')throw{code:'invalid_json'};const n=normRecipe(res);
+  const m={...r,ingredients:(r.ingredients||[]).length?r.ingredients:n.ingredients,instructions:String(r.instructions||'').trim()||n.instructions,kcal:r.kcal||n.kcal,prepTime:r.prepTime&&r.prepTime!==20?r.prepTime:(n.prepTime||r.prepTime),cats:(r.cats||[]).length?r.cats:n.cats};
+  openEditor(m,'Voorstel van Claude op basis van de naam, nog niet opgeslagen. Dit is niet je oorspronkelijke recept: pas aan wat anders moet en klik op Opslaan.')}
+ catch(e){const el=$('#c-st');if(el)el.textContent=e&&e.code==='cancelled'?'Geannuleerd.':e&&e.code==='not_granted'?'Je hebt de app geen toestemming gegeven om Claude te gebruiken.':'Er liep iets mis ('+(e&&e.code||'onbekend')+'). Probeer het opnieuw.'}
+ finally{aiCtl=null}}
 function ingRow(i={}){return '<div class="ingrow"><input aria-label="Hoeveelheid" placeholder="200" value="'+esc(i.qty??'')+'"><input aria-label="Eenheid" placeholder="g" value="'+esc(i.unit||'')+'"><input aria-label="Ingrediënt" placeholder="spaghetti" value="'+esc(i.name||'')+'">'
  +'<select aria-label="Afdeling"><option value="">Afdeling: automatisch</option>'+AISLES.map(([k,n])=>'<option value="'+k+'"'+(i.aisle===k&&i.name?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select><button type="button" class="ghost ico" data-rm aria-label="Verwijder regel">'+ic('x')+'</button></div>'}
 function openEditor(r,banner){
@@ -600,7 +675,7 @@ function openEditor(r,banner){
   const body={title:$('#e-title').value.trim()||'Naamloos recept',portions:num($('#e-port').value)||1,prepTime:num($('#e-time').value),kcal:num($('#e-kcal').value),
    cats:$('#e-cats').value.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean),source:$('#e-src').value.trim(),ingredients:ings,
    instructions:$('#e-ins').value.trim(),notes:$('#e-notes').value.trim(),createdAt:r.createdAt||now,updatedAt:now,deletedAt:null};
-  if(r.oldId)body.oldId=r.oldId;
+  if(r.oldId)body.oldId=r.oldId;if(r.thumb)body.thumb=r.thumb;
   S.editing=false;S.trash=false;
   save('recipes/'+id,()=>S.db.doc('recipes/'+id).set(body)).then(ok=>{if(ok)toast('Recept opgeslagen.')});
   const nr={...body,id};S.recipes.set(id,nr);renderRecList();showRecipe(nr)};
@@ -671,8 +746,8 @@ function readImport(text){
 function renderMore(){
  const sd=S.settings;
  $('#v-more').innerHTML='<div class="top"><div class="tt"><h1>Back-up en instellingen</h1></div></div><div class="panels">'
-  +'<div class="panel"><h3>Instellingen</h3><div class="g4"><label>Week begint op<select id="m-dow">'+DOWL.map((n,i)=>'<option value="'+i+'"'+(Number(sd.weekStartDow)===i?' selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Standaard aantal porties<input id="m-port" inputmode="decimal" value="'+esc(sd.portions||2)+'"></label><label>Dagdoel kcal<input id="m-kcal" inputmode="numeric" placeholder="geen" value="'+esc(sd.kcalGoal||'')+'"></label></div>'
-  +'<p class="small mut" style="margin-top:10px">Het aantal porties wordt voorgesteld als je iets inplant; de boodschappenlijst rekent ermee. Het dagdoel verschijnt bij elke dag in het weekmenu, in het rood als je erover gaat. Laat het leeg om het te verbergen.</p></div>'
+  +'<div class="panel"><h3>Instellingen</h3><div class="g4"><label>Week begint op<select id="m-dow">'+DOWL.map((n,i)=>'<option value="'+i+'"'+(Number(sd.weekStartDow)===i?' selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Standaard aantal porties<input id="m-port" inputmode="decimal" value="'+esc(sd.portions||2)+'"></label><label>Dagdoel kcal<input id="m-kcal" inputmode="numeric" placeholder="geen" value="'+esc(sd.kcalGoal||'')+'"></label><label>Vlees per week, max.<input id="m-meat" inputmode="numeric" placeholder="geen" value="'+esc(sd.maxMeat??'')+'"></label><label>Vis per week, max.<input id="m-fish" inputmode="numeric" placeholder="geen" value="'+esc(sd.maxFish??'')+'"></label></div>'
+  +'<p class="small mut" style="margin-top:10px">Het aantal porties wordt voorgesteld als je iets inplant; de boodschappenlijst rekent ermee. Het dagdoel verschijnt bij elke dag in het weekmenu, in het rood als je erover gaat. Laat het leeg om het te verbergen. De limieten voor vlees en vis tellen de gerechten in het weekmenu en gelden ook voor het weekvoorstel.</p></div>'
   +'<div class="panel"><h3>Delen met huisgenoten</h3><p>Ga naar Weekmenu en klik op <b>Delen</b>. Je kiest welke maaltijden erin komen en kopieert de tekst naar WhatsApp of een mail. Je huisgenoten hebben dan geen account of app nodig.</p><p class="small mut">Je kan deze pagina ook via de knop Delen van claude.ai delen, maar dan zien ze alles, ook je recepten. Alleen jij kan iets wijzigen.</p></div>'
   +'<div class="panel"><h3>Back-up</h3><p>Je gegevens staan bij Claude, gekoppeld aan je account. Download af en toe een back-up als bestand, dan heb je altijd een eigen kopie. Een back-up zet je terug via het vak hieronder.</p><p id="m-bkinfo" class="small mut"></p>'
   +'<div class="acts"><button class="pri" id="m-dl"'+(S.dl?'':' hidden')+'>Download back-up</button><button id="m-copy">'+ic('copy')+'Kopieer back-up als tekst</button></div><textarea id="m-bk" rows="4" readonly hidden style="margin-top:10px"></textarea></div>'
@@ -685,6 +760,8 @@ function renderMore(){
  $('#m-dow').onchange=e=>{if(!need())return;saveSettings({weekStartDow:Number(e.target.value)});S.weekSet=false;S.week=startOf(today(),Number(e.target.value));subWeek()};
  $('#m-port').onchange=e=>{if(!need())return;saveSettings({portions:num(e.target.value)||2})};
  $('#m-kcal').onchange=e=>{if(!need())return;saveSettings({kcalGoal:num(e.target.value)||null})};
+ $('#m-meat').onchange=e=>{if(!need())return;saveSettings({maxMeat:num(e.target.value)})};
+ $('#m-fish').onchange=e=>{if(!need())return;saveSettings({maxFish:num(e.target.value)})};
  $('#m-file').onchange=async e=>{const f=e.target.files[0];if(f){$('#m-txt').value=await f.text();doRead()}};
  $('#m-read').onclick=doRead;
  $('#m-dl').onclick=async()=>{const b=await backup();if(!b)return;try{await S.dl.save({filename:'mise-en-place-backup-'+today()+'.json',data:b});saveSettings({lastBackup:Date.now()});toast('Back-up opgeslagen.')}catch(e){if(e&&e.code!=='declined')toast('Downloaden lukte niet ('+(e&&e.code||'fout')+'). Gebruik "Kopieer back-up als tekst".',{err:true})}};
