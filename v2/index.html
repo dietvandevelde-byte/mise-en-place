@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mise en place</title>
+<meta name="claude:search" content="Persoonlijke weekmenuplanner voor op de computer. Je plant per dag ontbijt, lunch, diner en tussendoortjes, beheert een receptenbibliotheek en krijgt automatisch een boodschappenlijst per winkelafdeling. Recepten lees je in uit tekst of een foto met Claude, en het weekmenu kopieer je als tekst om te delen. Lijkt op een maaltijdplanner of digitaal kookboek.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1411);--ink:light-dark(#17201a,#e8eee9);--mut:light-dark(#5b6a60,#9db0a3);
+--line:light-dark(#e1e8e2,#26312a);--card:light-dark(#f4f7f4,#161e19);--soft:light-dark(#e4efe7,#1a2b20);
+--green:#1d5c3a;--green2:light-dark(#1d5c3a,#7fcf9f);--acc:light-dark(#d4402c,#ff6b54);--accsoft:light-dark(#fde9e5,#3a1d18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px;min-height:40px;font-weight:600}
+button:hover{border-color:var(--green2)}
+button.pri{background:var(--green);border-color:var(--green);color:#fff}
+button.pri:hover{background:#174a2f}
+button.danger{color:var(--acc)}
+button.ghost{border-color:transparent;background:transparent}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;min-height:40px;width:100%}
+textarea{resize:vertical}
+label{font-size:14px;font-weight:600;color:var(--mut);display:block}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-weight:400}
+h1,h2,h3{line-height:1.1;margin:0}
+a{color:var(--green2)}
+[hidden]{display:none!important}
+
+header{background:var(--green);color:#fff}
+.bar{max-width:1500px;margin:0 auto;padding:14px 24px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.bar h1{font-size:30px;font-weight:800;letter-spacing:-.02em}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:9px 16px;border-radius:999px;font-weight:600;opacity:.85}
+nav a:hover{opacity:1;background:rgba(255,255,255,.12)}
+nav a[aria-current=page]{background:#fff;color:var(--green);opacity:1}
+#status{margin-left:auto;font-size:14px;opacity:.85}
+main{max-width:1500px;margin:0 auto;padding:20px 24px 60px}
+#note{background:var(--accsoft);border-radius:12px;padding:12px 16px;margin-bottom:16px}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.tools h2{font-size:26px;margin-right:auto}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+
+/* week */
+.week{display:grid;grid-template-columns:96px repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.week>div{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.week>div:nth-child(8n){border-right:0}
+.dh{padding:10px;background:var(--card)}
+.dh b{display:block;font-size:17px}
+.dh span{font-size:13px;color:var(--mut)}
+.dh.today{background:var(--green);color:#fff}.dh.today span{color:#d7efe0}
+.sl{padding:12px 10px;font-weight:700;font-size:14px;color:var(--mut);background:var(--card)}
+.cell{padding:6px;min-height:92px;display:flex;flex-direction:column;gap:5px}
+.cell.over{background:var(--soft)}
+.item{background:var(--soft);border-radius:9px;padding:6px 8px;font-size:14px;line-height:1.3;cursor:grab;border:1px solid transparent;text-align:left;font-weight:500;min-height:0;width:100%}
+.item:hover{border-color:var(--green2)}
+.item small{display:block;color:var(--mut);font-size:12px}
+.item.txt{background:var(--accsoft)}
+.add{border:1px dashed var(--line);background:transparent;color:var(--mut);min-height:30px;padding:2px;font-size:18px;line-height:1;opacity:.6}
+.cell:hover .add{opacity:1}
+.week .lastrow{border-bottom:0}
+
+/* groceries */
+.gcols{columns:3 300px;column-gap:16px}
+.aisle{break-inside:avoid;background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.aisle h3{font-size:17px;margin-bottom:6px;color:var(--green2)}
+.gi{display:flex;gap:10px;align-items:flex-start;padding:5px 0;border-top:1px solid var(--line)}
+.gi:first-of-type{border-top:0}
+.gi input{width:20px;height:20px;min-height:0;margin-top:2px;flex:none;accent-color:var(--green)}
+.gi .t{flex:1}
+.gi small{display:block;color:var(--mut);font-size:12px}
+.gi.done .t{text-decoration:line-through;color:var(--mut)}
+.gi button{min-height:28px;padding:0 8px}
+.addrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;margin-bottom:18px;max-width:760px}
+
+/* recipes */
+.rgrid{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:24px;align-items:start}
+.rlist{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rlist .head{padding:12px;display:grid;gap:8px;background:var(--card)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:30px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.rows{max-height:calc(100vh - 300px);overflow:auto}
+.ritem{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 14px;background:transparent;font-weight:500}
+.ritem small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+.ritem[aria-current=true]{background:var(--soft)}
+.rfoot{padding:10px 14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.detail{min-height:300px}
+.detail h2{font-size:40px;letter-spacing:-.02em;margin-bottom:8px}
+.meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--mut);margin-bottom:14px}
+.meta b{color:var(--ink)}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:28px;margin-top:20px}
+.ings{list-style:none;padding:0;margin:8px 0 0}
+.ings li{padding:6px 0;border-top:1px solid var(--line)}
+.ings li b{display:inline-block;min-width:80px}
+.steps p{margin:0 0 12px}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:40px;text-align:center;color:var(--mut)}
+.form{display:grid;gap:14px;max-width:900px}
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.ingrow{display:grid;grid-template-columns:90px 100px minmax(0,1fr) 170px 40px;gap:6px;margin-bottom:6px}
+.ingrow button{padding:0;min-height:40px}
+.banner{background:var(--accsoft);border-radius:10px;padding:10px 14px}
+
+/* more */
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px}
+.panel{background:var(--card);border-radius:14px;padding:20px}
+.panel h3{font-size:20px;margin-bottom:10px}
+.panel p{margin:0 0 10px}
+.panel ol{padding-left:20px;margin:0 0 10px}
+code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:14px;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{text-align:left;padding:6px 8px;border-top:1px solid var(--line)}
+.scroll{overflow:auto;max-height:340px}
+
+/* dialog */
+dialog{border:0;border-radius:16px;padding:0;width:min(680px,94vw);max-height:90vh;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,20,14,.5)}
+.dl{padding:22px;display:grid;gap:14px}
+.dl h2{font-size:22px}
+.dfoot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.dfoot .left{margin-right:auto}
+.pick{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.pick button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:500;min-height:38px}
+.pick button[aria-pressed=true]{background:var(--green);color:#fff}
+.step{display:flex;align-items:center;gap:8px}
+.step input{width:80px;text-align:center}
+.step button{width:40px;padding:0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:50;max-width:90vw}
+#toast button{background:transparent;color:inherit;border-color:currentColor;min-height:32px;padding:2px 10px}
+#toast.err{background:var(--acc);color:#fff}
+@media(max-width:900px){.rgrid,.cols2{grid-template-columns:minmax(0,1fr)}.week{grid-template-columns:70px repeat(7,minmax(110px,1fr))}.wwrap{overflow-x:auto}.ingrow{grid-template-columns:70px 80px minmax(0,1fr) 40px}.ingrow select{grid-column:1/-2}}
+@media(prefers-reduced-motion:no-preference){.item,.ritem{transition:border-color .12s,background .12s}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <h1>Mise en place</h1>
+  <nav>
+    <a href="#week">Weekmenu</a>
+    <a href="#boodschappen">Boodschappen</a>
+    <a href="#recepten">Recepten</a>
+    <a href="#meer">Back-up en import</a>
+  </nav>
+  <span id="status">Verbinden…</span>
+</div></header>
+<main>
+  <div id="note" hidden></div>
+  <section id="v-week"></section>
+  <section id="v-groc" hidden></section>
+  <section id="v-rec" hidden></section>
+  <section id="v-more" hidden></section>
+</main>
+<dialog id="dlg"></dialog>
+<div id="toast" hidden></div>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AISLES=[['Groenten','Groenten'],['Fruit','Fruit'],['Vlees','Vlees & vis'],['Kaas','Kaas & charcuterie'],['Brood','Brood & bakkerij'],['Voorraad','Droge voeding & conserven'],['Zuivel','Zuivel & eieren'],['Dranken','Dranken'],['Diepvries','Diepvries'],['Huishouden','Huishouden'],['Overige','Overige']];
+const AKEYS=AISLES.map(a=>a[0]);
+const aisleName=k=>(AISLES.find(a=>a[0]===k)||AISLES[10])[1];
+const SLOTS=[['ontbijt','Ontbijt'],['lunch','Lunch'],['diner','Diner'],['extra','Tussendoor']];
+const slotName=k=>(SLOTS.find(s=>s[0]===k)||['',k])[1];
+const DOW=['zo','ma','di','wo','do','vr','za'],DOWL=['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'],MON=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>iso(new Date());
+const startOf=(s,dow)=>addDays(s,-((parse(s).getDay()-dow+7)%7));
+const fmtDay=s=>{const d=parse(s);return DOW[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]};
+const fmtDayLong=s=>{const d=parse(s);return DOWL[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+const num=v=>{if(v==null||v==='')return null;if(typeof v==='number')return isFinite(v)?v:null;let s=String(v).trim().replace('½','1/2').replace('¼','1/4').replace('¾','3/4').replace(',','.');const m=s.match(/^(\d+)\s+(\d+)\/(\d+)/);if(m)return +m[1]+m[2]/m[3];const f=s.match(/^(\d+)\/(\d+)/);if(f)return f[1]/f[2];const n=parseFloat(s);return isFinite(n)?n:null};
+const fmtNum=n=>{const r=n>=10?Math.round(n):Math.round(n*10)/10;return String(r).replace('.',',')};
+const pl=(n,a,b)=>n+' '+(n==1?a:b);
+const httpsUrl=u=>/^https:\/\//i.test(String(u||''))?String(u):'';
+
+const S={db:null,sample:null,dl:null,loaded:false,recipes:new Map(),plan:new Map(),groc:{checked:{},extra:[]},
+  settings:{weekStartDow:6,portions:2},week:null,weekSet:false,tab:'week',sel:null,editing:false,q:'',tag:'',trash:false};
+S.week=startOf(today(),6);
+let LS=null;try{LS=window.localStorage}catch(e){}
+const lsGet=(k,d)=>{try{const v=LS&&LS.getItem('mep2_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const lsSet=(k,v)=>{try{LS&&LS.setItem('mep2_'+k,JSON.stringify(v))}catch(e){}};
+
+/* ---------- aisle guess ---------- */
+const RULES=[
+ ['Voorraad',/bouillon|\bblik|in blik|puree|poeder|saus\b|sauce|pindakaas|kokosmelk|gedroogd|azijn|\bolie\b|olijfolie|siroop|pesto|mosterd|ketchup|mayonaise|sojasaus|passata|tomatenblokjes/],
+ ['Huishouden',/keukenrol|afwas|zeep|aluminiumfolie|vershoudfolie|wc-?papier|vuilniszak|wasmiddel|bakpapier/],
+ ['Diepvries',/diepvries|bevroren|\bijs\b|ijsblok/],
+ ['Dranken',/wijn|\bbier|\bsap\b|sinaasappelsap|appelsap|frisdrank|spuitwater|\bwater\b|limonade|cola/],
+ ['Zuivel',/melk|\broom\b|slagroom|kookroom|zure room|yoghurt|yogurt|boter\b|\bei\b|eieren|eidooier|eiwit|kwark|mascarpone|ricotta|creme fraiche|platte kaas|roomkaas|skyr|cottage/],
+ ['Kaas',/kaas|feta|mozzarella|burrata|parmez|parmigiano|pecorino|gruyere|emmental|brie|camembert|halloumi|hesp|salami|chorizo|prosciutto|serrano|charcuterie|\bham\b/],
+ ['Vlees',/kip|kalkoen|rund|varken|gehakt|\bspek|spekblokjes|lardons|worst|biefstuk|steak|\blam\b|lams|kalf|filet|zalm|kabeljauw|tonijn|\bvis\b|visfilet|garnal|scampi|mossel|pangasius|koolvis|forel|makreel|ansjovis|guanciale|pancetta|schnitzel|gyros/],
+ ['Brood',/brood|wrap|pita|tortilla|baguette|toast|croissant|pistolet|naan|bladerdeeg|pizzadeeg|beschuit/],
+ ['Fruit',/appel|\bpeer|peren|banaan|bananen|citroen|limoen|sinaasappel|mandarijn|aardbei|framboos|frambozen|\bbes\b|bessen|druif|druiven|mango|ananas|kiwi|meloen|perzik|nectarine|granaatappel|pruim|kers/],
+ ['Groenten',/\bui\b|uien|sjalot|knoflook|wortel|prei|selder|tomaat|tomaten|paprika|courgette|aubergine|\bsla\b|slamix|spinazie|broccoli|bloemkool|kool\b|spruit|champignon|paddenstoel|aardappel|komkommer|avocado|boontjes|sperzie|erwt|witloof|pompoen|biet|radijs|venkel|asperge|gember|peterselie|basilicum|koriander|bieslook|\bmunt\b|rucola|lente-?ui|veldsla|groente|pastinaak|tijm|rozemarijn|salie|dragon|chilipeper|spaanse peper|mais|taugé|tauge|paksoi/],
+ ['Voorraad',/pasta|spaghetti|penne|tagliatelle|fusilli|macaroni|lasagne|noedel|rijst|risotto|\bbloem\b|suiker|\bzout|peper|kruid|specerij|linzen|kikkererwt|bonen|noot|noten|amandel|walnoot|cashew|pijnboom|zaden|honing|couscous|quinoa|bulgur|havermout|muesli|granola|curry|komijn|kaneel|nootmuskaat|paprikapoeder|oregano|laurier|chocolade|cacao|maizena|gist|rozijn|dadel|bakpoeder|vanille|koffie|thee|crackers|paneermeel|kappertjes|olijven|tahin|sambal|wraps/]
+];
+function guessAisle(name){const n=norm(name);for(const[a,re]of RULES)if(re.test(n))return a;return 'Overige'}
+function fixAisle(a,name){if(AKEYS.includes(a))return a;const m={groente:'Groenten',groenten:'Groenten',fruit:'Fruit',vlees:'Vlees',vis:'Vlees','vlees & vis':'Vlees',kaas:'Kaas',brood:'Brood',zuivel:'Zuivel',dranken:'Dranken',diepvries:'Diepvries',huishouden:'Huishouden',voorraad:'Voorraad'}[norm(a)];return m||guessAisle(name)}
+
+/* ---------- units & groceries ---------- */
+function toBase(q,u){u=norm(u).replace(/\.$/,'');
+ if(['kg','kilo','kilogram'].includes(u))return[q*1000,'g'];
+ if(['g','gr','gram','grams'].includes(u))return[q,'g'];
+ if(['l','liter','litre'].includes(u))return[q*1000,'ml'];
+ if(u==='dl')return[q*100,'ml'];if(u==='cl')return[q*10,'ml'];if(u==='ml')return[q,'ml'];
+ if(['eetlepel','eetlepels','el','tbsp'].includes(u))return[q,'el'];
+ if(['theelepel','theelepels','tl','tsp'].includes(u))return[q,'tl'];
+ if(['stuk','stuks','st'].includes(u))return[q,''];
+ return[q,u]}
+function fmtQty(q,u){if(!q)return '';if(u==='g'&&q>=1000)return fmtNum(q/1000)+' kg';if(u==='ml'&&q>=1000)return fmtNum(q/1000)+' l';return fmtNum(q)+(u?' '+u:'')}
+function groceryItems(){
+ const map=new Map();
+ for(const it of S.plan.values()){
+  if(!it.recipeId)continue;const r=S.recipes.get(it.recipeId);if(!r||r.deletedAt)continue;
+  const f=(Number(it.portions)||Number(r.portions)||1)/(Number(r.portions)||1);
+  for(const ing of r.ingredients||[]){
+   if(!ing||!String(ing.name||'').trim())continue;
+   const[q,u]=toBase(num(ing.qty)||0,ing.unit);const key=norm(ing.name)+'|'+u;
+   let e=map.get(key);if(!e){e={key,name:String(ing.name).trim(),unit:u,qty:0,aisle:fixAisle(ing.aisle,ing.name),from:new Set()};map.set(key,e)}
+   e.qty+=q*f;e.from.add(r.title)}}
+ for(const x of S.groc.extra||[])map.set('x|'+x.id,{key:'x|'+x.id,name:x.name,unit:'',qty:0,aisle:x.aisle||guessAisle(x.name),from:new Set(),extra:x.id});
+ return[...map.values()]}
+
+/* ---------- storage ---------- */
+let pending=0;const queues=new Map();
+function save(path,fn){pending++;status();const prev=queues.get(path)||Promise.resolve();
+ const p=prev.then(fn).then(()=>true,e=>{console.error(e);toast('Niet opgeslagen: '+((e&&(e.message||e.code))||'onbekende fout')+'. Probeer opnieuw.',{err:true});return false}).finally(()=>{pending--;status()});
+ queues.set(path,p);return p}
+function status(){const el=$('#status');if(!S.db){el.textContent=S.noDb?'Geen opslag':'Verbinden…';return}el.textContent=pending?'Opslaan…':(S.loaded?'Alles opgeslagen':'Laden…')}
+function need(){if(S.db)return true;toast('De opslag is niet bereikbaar. Open de app op claude.ai terwijl je ingelogd bent.',{err:true});return false}
+const dbErr=e=>{console.error(e);note('Verbinding met de opslag verbroken ('+(e&&e.code||'fout')+'). Herlaad de pagina.')};
+function note(t){const n=$('#note');n.textContent=t||'';n.hidden=!t}
+
+let unPlan=null,unGroc=null,weekKey=null;
+function subWeek(){if(!S.db||S.week===weekKey)return;weekKey=S.week;unPlan&&unPlan();unGroc&&unGroc();
+ S.plan=new Map();S.groc={checked:{},extra:[]};const ws=S.week,we=addDays(ws,6);
+ unPlan=S.db.collection('plan').where('date','>=',ws).where('date','<=',we).onSnapshot(s=>{if(ws!==weekKey)return;S.plan=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));renderData()},dbErr);
+ unGroc=S.db.doc('groceries/'+ws).onSnapshot(s=>{if(ws!==weekKey)return;const d=s.exists?s.data():{};S.groc={checked:{...(d.checked||{})},extra:[...(d.extra||[])]};renderData()},dbErr)}
+function setWeek(ws){S.week=ws;S.weekSet=true;subWeek();render()}
+function saveGroc(){const ws=S.week,body={checked:S.groc.checked,extra:S.groc.extra,week:ws};return save('groceries/'+ws,()=>S.db.doc('groceries/'+ws).set(body))}
+function saveSettings(patch){Object.assign(S.settings,patch);const body={...S.settings};return save('settings/main',()=>S.db.doc('settings/main').set(body))}
+
+async function init(){
+ route();
+ const timer=setTimeout(()=>{if(!S.loaded)note('Je gegevens zijn nog niet bereikbaar. Controleer je verbinding; de app probeert het verder.')},10000);
+ const C=window.claude;
+ const db=C?await C.use('db').catch(()=>null):null;
+ if(!db){S.noDb=true;clearTimeout(timer);note('De opslag is niet beschikbaar in deze weergave. Open de app op claude.ai terwijl je ingelogd bent.');status();render();return}
+ S.db=db;status();
+ db.collection('recipes').onSnapshot(s=>{S.recipes=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));
+   if(!s.metadata.fromCache&&!S.loaded){S.loaded=true;clearTimeout(timer);note('');status()}renderData()},dbErr);
+ db.doc('settings/main').onSnapshot(s=>{if(s.exists){S.settings={...S.settings,...s.data()};if(!S.weekSet){S.week=startOf(today(),Number(S.settings.weekStartDow)||0);}}subWeek();renderData()},dbErr);
+ subWeek();
+ C.use('sample').then(f=>{S.sample=f;if(f&&f.limits)f.limits().then(l=>{S.imgOk=!!(l&&l.images);S.imgTypes=l&&l.images&&l.images.mediaTypes}).catch(()=>{});render()}).catch(()=>{});
+ C.use('downloads').then(f=>{S.dl=f;if(S.tab==='more')render()}).catch(()=>{});
+}
+
+/* ---------- routing & render ---------- */
+const TABS={week:'v-week',boodschappen:'v-groc',recepten:'v-rec',meer:'v-more'};
+function route(){const h=location.hash.slice(1);S.tab=TABS[h]?h:'week';
+ $$('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+S.tab?'page':'false'));
+ for(const[k,id]of Object.entries(TABS))$('#'+id).hidden=k!==S.tab;render()}
+addEventListener('hashchange',route);
+function render(){({week:renderWeek,boodschappen:renderGroc,recepten:renderRec,meer:renderMore})[S.tab]()}
+function renderData(){if(S.tab==='recepten'){renderRecList();if(!S.editing)renderDetail()}else if(S.tab==='meer'){renderBackupInfo()}else render()}
+
+let toastT=null;
+function toast(msg,o={}){const t=$('#toast');clearTimeout(toastT);t.className=o.err?'err':'';t.innerHTML='<span></span>';t.firstChild.textContent=msg;
+ if(o.undo){const b=document.createElement('button');b.textContent='Ongedaan maken';b.onclick=()=>{t.hidden=true;o.undo()};t.append(b)}
+ t.hidden=false;toastT=setTimeout(()=>t.hidden=true,o.err?9000:(o.undo?8000:3000))}
+
+/* ---------- week ---------- */
+const recTitle=it=>{const r=it.recipeId&&S.recipes.get(it.recipeId);return r?r.title:(it.title||it.text||'')};
+function cellItems(date,slot){return[...S.plan.values()].filter(i=>i.date===date&&i.slot===slot).sort((a,b)=>(a.order||0)-(b.order||0))}
+function renderWeek(){
+ const ws=S.week,days=[...Array(7)].map((_,i)=>addDays(ws,i)),t=today(),we=days[6];
+ const lbl=fmtDay(ws)+' – '+fmtDay(we)+' '+parse(we).getFullYear();
+ let h='<div class="tools"><h2>Weekmenu</h2><span class="mut">'+esc(lbl)+'</span>'
+  +'<button id="w-prev" aria-label="Vorige week">‹ Vorige</button><button id="w-now">Deze week</button><button id="w-next" aria-label="Volgende week">Volgende ›</button>'
+  +'<button id="w-share" class="pri">Weekmenu delen</button></div><div class="wwrap"><div class="week"><div class="dh"></div>';
+ for(const d of days){let kc=0;for(const it of S.plan.values()){if(it.date!==d||!it.recipeId)continue;const r=S.recipes.get(it.recipeId);if(r&&r.kcal&&!r.deletedAt)kc+=Number(r.kcal)||0}
+  h+='<div class="dh'+(d===t?' today':'')+'"><b>'+esc(DOWL[parse(d).getDay()])+'</b><span>'+esc(parse(d).getDate()+' '+MON[parse(d).getMonth()])+(kc?' · ±'+Math.round(kc)+' kcal p.p.':'')+'</span></div>'}
+ SLOTS.forEach(([k,n],si)=>{const last=si===SLOTS.length-1?' lastrow':'';h+='<div class="sl'+last+'">'+n+'</div>';
+  for(const d of days){h+='<div class="cell'+last+'" data-date="'+d+'" data-slot="'+k+'">';
+   for(const it of cellItems(d,k)){const r=it.recipeId&&S.recipes.get(it.recipeId);const miss=it.recipeId&&(!r||r.deletedAt);
+    h+='<button class="item'+(it.recipeId?'':' txt')+'" draggable="true" data-id="'+esc(it.id)+'">'+esc(recTitle(it))+(it.recipeId?'<small>'+esc(pl(it.portions||1,'portie','porties'))+(miss?' · recept verwijderd':'')+'</small>':'')+'</button>'}
+   h+='<button class="add" data-add title="Toevoegen" aria-label="Toevoegen op '+esc(fmtDayLong(d))+', '+n+'">+</button></div>'}});
+ h+='</div></div><p class="mut small">Klik op + om iets toe te voegen, klik op een gerecht om het aan te passen. Sleep een gerecht naar een andere dag om het te verplaatsen; houd Ctrl ingedrukt tijdens het slepen om het te kopiëren.</p>';
+ const v=$('#v-week');v.innerHTML=h;
+ $('#w-prev').onclick=()=>setWeek(addDays(S.week,-7));$('#w-next').onclick=()=>setWeek(addDays(S.week,7));
+ $('#w-now').onclick=()=>setWeek(startOf(today(),Number(S.settings.weekStartDow)||0));$('#w-share').onclick=openShare;
+}
+{const v=$('#v-week');
+ v.addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(a){const c=a.closest('.cell');openItem({date:c.dataset.date,slot:c.dataset.slot});return}
+  const it=e.target.closest('.item');if(it){const x=S.plan.get(it.dataset.id);if(x)openItem(x)}});
+ v.addEventListener('dragstart',e=>{const it=e.target.closest('.item');if(!it)return;e.dataTransfer.setData('text/plain',it.dataset.id);e.dataTransfer.effectAllowed='copyMove'});
+ v.addEventListener('dragover',e=>{const c=e.target.closest('.cell');if(!c)return;e.preventDefault();e.dataTransfer.dropEffect=e.ctrlKey||e.altKey?'copy':'move';$$('.cell.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')});
+ v.addEventListener('dragleave',e=>{const c=e.target.closest('.cell');if(c&&!c.contains(e.relatedTarget))c.classList.remove('over')});
+ v.addEventListener('drop',e=>{const c=e.target.closest('.cell');if(!c)return;e.preventDefault();c.classList.remove('over');if(!need())return;
+  const id=e.dataTransfer.getData('text/plain'),x=S.plan.get(id);if(!x)return;const{date,slot}=c.dataset;
+  if(e.ctrlKey||e.altKey){const nid=uid();const body={...x,date,slot,order:Date.now()};delete body.id;save('plan/'+nid,()=>S.db.doc('plan/'+nid).set(body))}
+  else if(x.date!==date||x.slot!==slot){save('plan/'+id,()=>S.db.doc('plan/'+id).update({date,slot,order:Date.now()}))}});
+}
+
+function dlg(html){const d=$('#dlg');d.innerHTML='<form class="dl" method="dialog">'+html+'</form>';d.firstChild.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.preventDefault()});if(!d.open)d.showModal();return d}
+$('#dlg').addEventListener('close',()=>{$('#dlg').innerHTML=''});
+
+function openItem(it){
+ const isNew=!it.id;let chosen=it.recipeId||null;
+ const recs=[...S.recipes.values()].filter(r=>!r.deletedAt).sort((a,b)=>a.title.localeCompare(b.title,'nl'));
+ const d=dlg('<h2>'+(isNew?'Gerecht toevoegen':'Gerecht aanpassen')+'</h2>'
+  +'<div class="g4"><label>Dag<input type="date" id="i-date" value="'+esc(it.date)+'"></label><label>Moment<select id="i-slot">'+SLOTS.map(([k,n])=>'<option value="'+k+'"'+(k===it.slot?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+  +'<label>Porties<div class="step"><button type="button" id="i-m" aria-label="Minder porties">−</button><input id="i-p" inputmode="decimal" value="'+esc(it.portions||S.settings.portions||2)+'"><button type="button" id="i-pl" aria-label="Meer porties">+</button></div></label></div>'
+  +'<label>Recept zoeken<input id="i-q" placeholder="Typ een deel van de naam…" autocomplete="off"></label><div class="pick" id="i-list"></div>'
+  +'<label>Of vrije tekst<input id="i-text" placeholder="Bijvoorbeeld: Uit eten, Restjes, Frietjes halen" value="'+esc(it.recipeId?'':(it.text||''))+'"></label>'
+  +'<div class="chips">'+['Uit eten','Restjes','Afhalen','Bij familie','Niet thuis'].map(x=>'<button type="button" class="chip" data-t="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>'
+  +'<div class="dfoot">'+(isNew?'':'<button type="button" class="danger left" id="i-del">Verwijderen</button>')+'<button value="cancel">Annuleren</button><button type="button" class="pri" id="i-save">Opslaan</button></div>');
+ const list=()=>{const q=norm($('#i-q').value);const rs=recs.filter(r=>!q||norm(r.title).includes(q)).slice(0,200);
+  $('#i-list').innerHTML=rs.length?rs.map(r=>'<button type="button" data-r="'+esc(r.id)+'" aria-pressed="'+(r.id===chosen)+'">'+esc(r.title)+'</button>').join(''):'<p class="mut" style="padding:10px;margin:0">'+(recs.length?'Geen recept gevonden.':'Nog geen recepten. Voeg ze toe bij Recepten.')+'</p>'};
+ list();
+ $('#i-q').oninput=list;
+ $('#i-list').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;chosen=b.dataset.r;$('#i-text').value='';list()};
+ $('#i-text').oninput=()=>{if($('#i-text').value){chosen=null;list()}};
+ $$('[data-t]',d).forEach(b=>b.onclick=()=>{$('#i-text').value=b.dataset.t;chosen=null;list()});
+ const p=$('#i-p');$('#i-m').onclick=()=>p.value=Math.max(.5,(num(p.value)||1)-(num(p.value)>1?1:.5));$('#i-pl').onclick=()=>p.value=(num(p.value)||0)+1;
+ if(!isNew)$('#i-del').onclick=()=>{d.close();delItem(it)};
+ $('#i-save').onclick=()=>{if(!need())return;const text=$('#i-text').value.trim();const date=$('#i-date').value,slot=$('#i-slot').value;
+  if(!date){$('#i-date').focus();return}
+  if(!chosen&&!text){if(!isNew){d.close();delItem(it)}else d.close();return}
+  const r=chosen&&S.recipes.get(chosen);const id=it.id||uid();
+  const body={date,slot,recipeId:chosen||null,text:chosen?null:text,title:r?r.title:text,portions:num(p.value)||1,order:it.order||Date.now()};
+  d.close();save('plan/'+id,()=>S.db.doc('plan/'+id).set(body));
+  if(date<S.week||date>addDays(S.week,6))toast('Ingepland op '+fmtDayLong(date)+'.')};
+ setTimeout(()=>$('#i-q').focus(),30);
+}
+function delItem(it){if(!need())return;const copy={...it};delete copy.id;
+ save('plan/'+it.id,()=>S.db.doc('plan/'+it.id).delete());
+ toast('"'+recTitle(it)+'" verwijderd uit het weekmenu.',{undo:()=>save('plan/'+it.id,()=>S.db.doc('plan/'+it.id).set(copy))})}
+
+function shareText(slots){const days=[...Array(7)].map((_,i)=>addDays(S.week,i));
+ let out='Weekmenu '+fmtDay(days[0])+' – '+fmtDay(days[6])+'\n';
+ for(const d of days){const name=DOWL[parse(d).getDay()];const D=name[0].toUpperCase()+name.slice(1)+' '+parse(d).getDate()+'/'+(parse(d).getMonth()+1);
+  if(slots.length===1){const its=cellItems(d,slots[0]).map(recTitle);out+='\n'+D+': '+(its.join(' + ')||'—')}
+  else{const lines=slots.map(s=>{const its=cellItems(d,s).map(recTitle);return its.length?'  '+slotName(s)+': '+its.join(' + '):''}).filter(Boolean);
+   out+='\n'+D+(lines.length?'\n'+lines.join('\n'):': —')}}
+ return out}
+function openShare(){const saved=lsGet('shareSlots',['diner']);
+ const d=dlg('<h2>Weekmenu delen</h2><p class="mut" style="margin:0">Kopieer de tekst en plak hem in WhatsApp, Messenger of een mail aan je huisgenoten.</p>'
+  +'<div class="chips">'+SLOTS.map(([k,n])=>'<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" value="'+k+'" style="width:20px;min-height:0"'+(saved.includes(k)?' checked':'')+'> '+n+'</label>').join('')+'</div>'
+  +'<textarea id="s-txt" rows="14" readonly></textarea><div class="dfoot"><button value="cancel">Sluiten</button><button type="button" class="pri" id="s-copy">Kopieer tekst</button></div>');
+ const upd=()=>{const sl=$$('input[type=checkbox]:checked',d).map(c=>c.value);lsSet('shareSlots',sl);$('#s-txt').value=shareText(sl.length?sl:['diner'])};
+ $$('input[type=checkbox]',d).forEach(c=>c.onchange=upd);upd();
+ $('#s-copy').onclick=()=>copy($('#s-txt').value,$('#s-txt'))}
+async function copy(text,ta){try{await navigator.clipboard.writeText(text);toast('Gekopieerd.')}catch(e){if(ta){ta.focus();ta.select()}toast('Kopiëren lukte niet automatisch. De tekst is geselecteerd: druk op Ctrl+C.')}}
+
+/* ---------- groceries ---------- */
+function renderGroc(){
+ const items=groceryItems(),ch=S.groc.checked||{};const done=items.filter(i=>ch[i.key]).length;
+ let h='<div class="tools"><h2>Boodschappen</h2><span class="mut">'+esc(fmtDay(S.week)+' – '+fmtDay(addDays(S.week,6)))+'</span>'
+  +'<button id="g-prev" aria-label="Vorige week">‹</button><button id="g-next" aria-label="Volgende week">›</button>'
+  +'<button id="g-copy" class="pri">Kopieer lijst</button><button id="g-clear">Vinkjes wissen</button></div>'
+  +'<form class="addrow" id="g-add"><input id="g-name" placeholder="Iets extra toevoegen, bijvoorbeeld keukenrol" aria-label="Extra item"><select id="g-aisle" aria-label="Afdeling"><option value="">Afdeling: automatisch</option>'+AISLES.map(([k,n])=>'<option value="'+k+'">'+esc(n)+'</option>').join('')+'</select><button class="pri">Toevoegen</button></form>';
+ if(!items.length)h+='<div class="empty">Nog niets op de lijst. Plan recepten in het weekmenu of voeg hierboven iets toe.</div>';
+ else{h+='<p class="mut small">'+done+' van '+items.length+' afgevinkt. Hoeveelheden zijn opgeteld over alle geplande recepten en aangepast aan het aantal porties.</p><div class="gcols">';
+  for(const[k,n]of AISLES){const its=items.filter(i=>i.aisle===k).sort((a,b)=>(!!ch[a.key]-!!ch[b.key])||a.name.localeCompare(b.name,'nl'));if(!its.length)continue;
+   h+='<div class="aisle"><h3>'+esc(n)+'</h3>'+its.map(i=>{const id='g_'+btoa(unescape(encodeURIComponent(i.key))).replace(/[^a-z0-9]/gi,'');
+    return '<div class="gi'+(ch[i.key]?' done':'')+'"><input type="checkbox" id="'+id+'" data-k="'+esc(i.key)+'"'+(ch[i.key]?' checked':'')+'><label class="t" for="'+id+'" style="color:inherit;font-weight:500;font-size:16px">'+esc((fmtQty(i.qty,i.unit)?fmtQty(i.qty,i.unit)+' ':'')+i.name)+(i.from.size?'<small>'+esc([...i.from].join(', '))+'</small>':'')+'</label>'+(i.extra?'<button class="ghost" data-x="'+esc(i.extra)+'" aria-label="Verwijder '+esc(i.name)+'">✕</button>':'')+'</div>'}).join('')+'</div>'}
+  h+='</div>'}
+ $('#v-groc').innerHTML=h;
+ $('#g-prev').onclick=()=>setWeek(addDays(S.week,-7));$('#g-next').onclick=()=>setWeek(addDays(S.week,7));
+ $('#g-add').onsubmit=e=>{e.preventDefault();if(!need())return;const n=$('#g-name').value.trim();if(!n)return;S.groc.extra=[...(S.groc.extra||[]),{id:uid(),name:n,aisle:$('#g-aisle').value||guessAisle(n)}];saveGroc();renderGroc();$('#g-name').focus()};
+ $('#g-clear').onclick=()=>{if(!need())return;S.groc.checked={};saveGroc();renderGroc()};
+ $('#g-copy').onclick=()=>{const ch=S.groc.checked||{};let t='Boodschappen '+fmtDay(S.week)+'\n';for(const[k,n]of AISLES){const its=items.filter(i=>i.aisle===k&&!ch[i.key]);if(!its.length)continue;t+='\n'+n+'\n'+its.map(i=>'- '+(fmtQty(i.qty,i.unit)?fmtQty(i.qty,i.unit)+' ':'')+i.name).join('\n')+'\n'}copy(t)};
+}
+$('#v-groc').addEventListener('change',e=>{const c=e.target.closest('[data-k]');if(!c||!need())return;const k=c.dataset.k;const ch={...S.groc.checked};if(c.checked)ch[k]=true;else delete ch[k];S.groc.checked=ch;saveGroc();renderGroc()});
+$('#v-groc').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||!need())return;S.groc.extra=(S.groc.extra||[]).filter(x=>x.id!==b.dataset.x);saveGroc();renderGroc()});
+
+/* ---------- recipes ---------- */
+function renderRec(){
+ $('#v-rec').innerHTML='<div class="tools"><h2>Recepten</h2><button id="r-new">Nieuw recept</button><button id="r-ai" class="pri"'+(S.sample?'':' hidden')+'>Recept inlezen met Claude</button></div>'
+  +'<div class="rgrid"><div class="rlist"><div class="head"><input id="r-q" placeholder="Zoek op naam of ingrediënt…" aria-label="Zoek recepten" value="'+esc(S.q)+'"><div class="chips" id="r-tags"></div></div><div class="rows" id="r-rows"></div><div class="rfoot" id="r-foot"></div></div><div class="detail" id="r-detail"></div></div>';
+ $('#r-q').oninput=e=>{S.q=e.target.value;renderRecList()};
+ $('#r-new').onclick=()=>openEditor(null);
+ $('#r-ai').onclick=openAI;
+ renderRecList();if(S.editing&&S.draft)openEditor(S.draft.rec,S.draft.note);else renderDetail();
+}
+function allTags(){const m=new Map();for(const r of S.recipes.values())if(!r.deletedAt)for(const t of r.cats||[])m.set(t,(m.get(t)||0)+1);return[...m].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
+function renderRecList(){if(S.tab!=='recepten'||!$('#r-rows'))return;
+ const q=norm(S.q);const all=[...S.recipes.values()];const trashN=all.filter(r=>r.deletedAt).length;
+ const rs=all.filter(r=>S.trash?r.deletedAt:!r.deletedAt).filter(r=>!S.tag||(r.cats||[]).includes(S.tag))
+  .filter(r=>!q||norm(r.title).includes(q)||(r.ingredients||[]).some(i=>norm(i.name).includes(q))).sort((a,b)=>a.title.localeCompare(b.title,'nl'));
+ const tags=allTags();
+ $('#r-tags').innerHTML=S.trash?'<b>Prullenbak</b>':tags.slice(0,14).map(t=>'<button class="chip" data-tag="'+esc(t)+'" aria-pressed="'+(t===S.tag)+'">'+esc(t)+'</button>').join('');
+ $('#r-rows').innerHTML=rs.length?rs.map(r=>'<button class="ritem" data-id="'+esc(r.id)+'" aria-current="'+(r.id===S.sel)+'">'+esc(r.title)+'<small>'+esc([r.portions?pl(r.portions,'portie','porties'):'',r.prepTime?r.prepTime+' min':'',(r.cats||[]).join(', ')].filter(Boolean).join(' · '))+'</small></button>').join('')
+  :'<p class="mut" style="padding:14px;margin:0">'+(S.trash?'De prullenbak is leeg.':(all.length?'Geen recepten gevonden.':(S.loaded||S.noDb?'Nog geen recepten. Maak er een aan, lees er een in met Claude, of haal je oude recepten terug via Back-up en import.':'Laden…')))+'</p>';
+ $('#r-foot').innerHTML='<span class="mut">'+rs.length+(S.trash?' in prullenbak':' recepten')+'</span><button class="ghost small" id="r-trash">'+(S.trash?'Terug naar recepten':'Prullenbak ('+trashN+')')+'</button>';
+}
+$('#v-rec').addEventListener('click',e=>{
+ const t=e.target.closest('[data-tag]');if(t){S.tag=S.tag===t.dataset.tag?'':t.dataset.tag;renderRecList();return}
+ const r=e.target.closest('.ritem');if(r){if(S.editing&&!confirmLeave())return;S.editing=false;S.draft=null;S.sel=r.dataset.id;renderRecList();renderDetail();return}
+ if(e.target.id==='r-trash'){S.trash=!S.trash;S.sel=null;S.editing=false;renderRecList();renderDetail()}});
+let leaveArmed=0;
+function confirmLeave(){if(Date.now()-leaveArmed<4000)return true;leaveArmed=Date.now();toast('Je bent een recept aan het bewerken. Klik nog eens om je wijzigingen te laten vallen.');return false}
+
+function renderDetail(){const el=$('#r-detail');if(!el)return;const r=S.sel&&S.recipes.get(S.sel);
+ if(!r){el.innerHTML='<div class="empty">Kies links een recept'+(S.trash?'.':', of maak een nieuw recept aan.')+'</div>';return}
+ const steps=String(r.instructions||'').split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);const src=httpsUrl(r.source);
+ el.innerHTML='<h2>'+esc(r.title)+'</h2><div class="meta">'+(r.portions?'<span><b>'+esc(r.portions)+'</b> porties</span>':'')+(r.prepTime?'<span><b>'+esc(r.prepTime)+'</b> min</span>':'')+(r.kcal?'<span><b>'+esc(r.kcal)+'</b> kcal per portie</span>':'')+((r.cats||[]).length?'<span>'+esc(r.cats.join(', '))+'</span>':'')+'</div>'
+  +'<div class="tools">'+(r.deletedAt?'<button class="pri" id="d-restore">Terugzetten</button><button class="danger" id="d-purge">Definitief verwijderen</button>'
+   :'<button class="pri" id="d-plan">Inplannen</button><button id="d-edit">Bewerken</button><button class="danger" id="d-del">Naar prullenbak</button>')+'</div>'
+  +(src?'<p class="small">Bron: <a href="'+esc(src)+'" target="_blank" rel="noopener">'+esc(src.replace(/^https:\/\/(www\.)?/,'').slice(0,60))+'</a></p>':(r.source?'<p class="small mut">Bron: '+esc(r.source)+'</p>':''))
+  +'<div class="cols2"><div><h3>Ingrediënten</h3><ul class="ings">'+((r.ingredients||[]).map(i=>'<li><b>'+esc([i.qty!=null&&i.qty!==''?fmtNum(num(i.qty)||0):'',i.unit||''].join(' ').trim())+'</b> '+esc(i.name)+'</li>').join('')||'<li class="mut">Geen ingrediënten</li>')+'</ul></div>'
+  +'<div class="steps"><h3>Bereiding</h3>'+(steps.map(s=>'<p>'+esc(s)+'</p>').join('')||'<p class="mut">Geen bereiding</p>')+(r.notes?'<h3>Notities</h3><p>'+esc(r.notes)+'</p>':'')+'</div></div>';
+ if(r.deletedAt){$('#d-restore').onclick=()=>{if(!need())return;save('recipes/'+r.id,()=>S.db.doc('recipes/'+r.id).update({deletedAt:null}));toast('Recept teruggezet.')};
+  let armed=0;$('#d-purge').onclick=e=>{if(!need())return;if(Date.now()-armed>4000){armed=Date.now();e.target.textContent='Zeker? Klik nog eens';return}S.sel=null;save('recipes/'+r.id,()=>S.db.doc('recipes/'+r.id).delete())}}
+ else{$('#d-edit').onclick=()=>openEditor(r);
+  $('#d-plan').onclick=()=>{const ws=S.week;let date=today();if(date<ws||date>addDays(ws,6))date=ws;openItem({date,slot:'diner',recipeId:r.id,portions:S.settings.portions||2})};
+  $('#d-del').onclick=()=>{if(!need())return;save('recipes/'+r.id,()=>S.db.doc('recipes/'+r.id).update({deletedAt:Date.now()}));
+   toast('"'+r.title+'" staat in de prullenbak.',{undo:()=>save('recipes/'+r.id,()=>S.db.doc('recipes/'+r.id).update({deletedAt:null}))})}}
+}
+
+function ingRow(i={}){return '<div class="ingrow"><input aria-label="Hoeveelheid" placeholder="200" value="'+esc(i.qty??'')+'"><input aria-label="Eenheid" placeholder="g" value="'+esc(i.unit||'')+'"><input aria-label="Ingrediënt" placeholder="spaghetti" value="'+esc(i.name||'')+'">'
+ +'<select aria-label="Afdeling"><option value="">Afdeling: automatisch</option>'+AISLES.map(([k,n])=>'<option value="'+k+'"'+(i.aisle===k&&i.name?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select><button type="button" class="ghost" data-rm aria-label="Verwijder regel">✕</button></div>'}
+function openEditor(r,banner){
+ S.editing=true;const isNew=!r||!r.id;r=r||{};S.draft={rec:r,note:banner};
+ const el=$('#r-detail');
+ el.innerHTML='<form class="form" id="ed">'+(banner?'<div class="banner">'+esc(banner)+'</div>':'')+'<h2 style="font-size:28px">'+(isNew?'Nieuw recept':'Recept bewerken')+'</h2>'
+  +'<label>Naam<input id="e-title" required value="'+esc(r.title||'')+'"></label>'
+  +'<div class="g4"><label>Porties<input id="e-port" inputmode="decimal" value="'+esc(r.portions||S.settings.portions||2)+'"></label><label>Tijd (min)<input id="e-time" inputmode="numeric" value="'+esc(r.prepTime||'')+'"></label><label>kcal per portie<input id="e-kcal" inputmode="numeric" value="'+esc(r.kcal||'')+'"></label></div>'
+  +'<label>Labels, gescheiden door komma\'s<input id="e-cats" placeholder="pasta, vegetarisch, snel" value="'+esc((r.cats||[]).join(', '))+'"></label>'
+  +'<label>Bron (website of boek)<input id="e-src" value="'+esc(r.source||'')+'"></label>'
+  +'<div><label style="margin-bottom:6px">Ingrediënten</label><div id="e-ings">'+((r.ingredients&&r.ingredients.length?r.ingredients:[{},{},{}]).map(ingRow).join(''))+'</div><button type="button" id="e-addi">Ingrediënt toevoegen</button></div>'
+  +'<label>Bereiding (laat een lege regel tussen de stappen)<textarea id="e-ins" rows="10">'+esc(r.instructions||'')+'</textarea></label>'
+  +'<label>Notities<textarea id="e-notes" rows="3">'+esc(r.notes||'')+'</textarea></label>'
+  +'<div class="dfoot" style="justify-content:flex-start"><button class="pri">Opslaan</button><button type="button" id="e-cancel">Annuleren</button></div></form>';
+ $('#e-addi').onclick=()=>{$('#e-ings').insertAdjacentHTML('beforeend',ingRow());$('#e-ings').lastElementChild.querySelector('input').focus()};
+ $('#e-ings').onclick=e=>{const b=e.target.closest('[data-rm]');if(b)b.parentElement.remove()};
+ $('#e-cancel').onclick=()=>{S.editing=false;S.draft=null;renderDetail()};
+ $('#ed').onsubmit=e=>{e.preventDefault();if(!need())return;
+  const ings=$$('.ingrow',el).map(row=>{const[q,u,n]=$$('input',row).map(x=>x.value.trim());const a=$('select',row).value;return n?{qty:num(q),unit:u,name:n,aisle:a||guessAisle(n)}:null}).filter(Boolean);
+  const id=r.id||uid();const now=Date.now();
+  const body={title:$('#e-title').value.trim()||'Naamloos recept',portions:num($('#e-port').value)||1,prepTime:num($('#e-time').value),kcal:num($('#e-kcal').value),
+   cats:$('#e-cats').value.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean),source:$('#e-src').value.trim(),ingredients:ings,
+   instructions:$('#e-ins').value.trim(),notes:$('#e-notes').value.trim(),createdAt:r.createdAt||now,updatedAt:now,deletedAt:null};
+  if(r.oldId)body.oldId=r.oldId;
+  S.editing=false;S.draft=null;S.sel=id;S.trash=false;
+  save('recipes/'+id,()=>S.db.doc('recipes/'+id).set(body)).then(ok=>{if(ok)toast('Recept opgeslagen.')});
+  S.recipes.set(id,{...body,id});renderRecList();renderDetail()};
+ setTimeout(()=>$('#e-title').focus(),30);
+}
+
+/* ---------- Claude import ---------- */
+const AI_PROMPT='Zet dit recept om naar JSON voor een Vlaamse maaltijdplanner. Antwoord met enkel één JSON-object, zonder uitleg, in deze vorm:\n'
++'{"title":"...","portions":4,"prepTime":30,"kcal":520,"cats":["pasta","vegetarisch"],"source":"","ingredients":[{"qty":200,"unit":"g","name":"spaghetti","aisle":"Voorraad"}],"instructions":"Eerste stap...\\n\\nTweede stap...","notes":""}\n'
++'Regels:\n- Alles in het Nederlands; vertaal indien nodig.\n- portions: aantal porties of personen (getal). prepTime: totale tijd in minuten (getal of null).\n'
++'- kcal: calorieën per portie. Staat het er niet bij, maak dan een redelijke schatting op basis van de ingrediënten.\n'
++'- ingredients: qty is een getal (een half wordt 0.5) of null zonder hoeveelheid; unit kort: g, kg, ml, l, el, tl, stuk, teentje, snuifje, blik, bos, takje, plak, of leeg.\n'
++'- aisle is precies één van: Groenten, Fruit, Vlees, Kaas, Brood, Voorraad, Zuivel, Dranken, Diepvries, Huishouden, Overige. Vlees omvat ook vis; Kaas omvat ook charcuterie; Voorraad is droge voeding, conserven, kruiden en sauzen.\n'
++'- instructions: de bereidingsstappen, elke stap een aparte alinea gescheiden door een lege regel, zonder nummering.\n'
++'- cats: 1 tot 4 korte labels in kleine letters, zoals soep, pasta, vis, vlees, vegetarisch, salade, ontbijt, snel, ovenschotel.\n'
++'- source: de webadres van het recept als dat in de tekst staat, anders leeg.\n- Negeer reclame, reacties en navigatie van een webpagina.\n';
+let aiCtl=null;
+function openAI(){
+ const d=dlg('<h2>Recept inlezen met Claude</h2><p class="mut" style="margin:0">Plak de tekst van een receptpagina (op de website: Ctrl+A en daarna Ctrl+C), of kies een foto of screenshot van het recept. Je controleert het resultaat voor het wordt opgeslagen.</p>'
+  +'<label>Tekst van het recept<textarea id="a-txt" rows="9" placeholder="Plak hier…"></textarea></label>'
+  +'<label'+(S.imgOk?'':' hidden')+'>Foto of screenshot<input type="file" id="a-img" accept="'+esc((S.imgTypes||['image/*']).join(','))+'" multiple></label>'
+  +'<p id="a-st" class="small mut" style="margin:0" aria-live="polite"></p><div class="dfoot"><button value="cancel" id="a-cancel">Annuleren</button><button type="button" class="pri" id="a-go">Lees recept</button></div>');
+ $('#a-cancel').onclick=()=>aiCtl&&aiCtl.abort();
+ $('#a-go').onclick=async()=>{const txt=$('#a-txt').value.trim().slice(0,60000);const files=$('#a-img')?[...$('#a-img').files]:[];
+  if(!txt&&!files.length){$('#a-st').textContent='Plak eerst tekst of kies een afbeelding.';return}
+  const go=$('#a-go');go.disabled=true;$('#a-st').textContent='Claude leest het recept. Dit duurt meestal 10 tot 60 seconden…';aiCtl=new AbortController();
+  try{const prompt=AI_PROMPT+(files.length?'\nHet recept staat op de bijgevoegde afbeelding(en).'+(txt?' Extra tekst:\n'+txt:''):'\nHet recept:\n<<<\n'+txt+'\n>>>');
+   const res=await S.sample.json(prompt,files.length?{images:files,signal:aiCtl.signal}:{signal:aiCtl.signal});
+   if(!res||typeof res!=='object'||!res.title)throw{code:'invalid_json'};
+   d.close();const r=normRecipe(res);delete r.id;S.sel=null;renderRecList();openEditor(r,'Ingelezen door Claude, nog niet opgeslagen. Controleer de hoeveelheden en klik op Opslaan.')}
+  catch(e){const m={cancelled:'',not_granted:'Je hebt de app geen toestemming gegeven om Claude te gebruiken.',rate_limited:'Je hebt even te veel gevraagd. Probeer het over enkele minuten opnieuw.',invalid_json:'Claude kon er geen recept in herkennen. Probeer meer van de tekst te plakken.',image_rejected:'Deze afbeelding wordt niet aanvaard. Probeer een JPG of PNG.',refused:'Claude weigerde dit te verwerken.',prompt_too_large:'De tekst is te lang. Plak alleen het recept.'};
+   $('#a-st').textContent=(e&&m[e.code]!=null)?m[e.code]:'Er liep iets mis ('+(e&&e.code||'onbekend')+'). Probeer het opnieuw.'}
+  finally{go.disabled=false;aiCtl=null}};
+}
+
+/* ---------- import & normalise ---------- */
+function asArr(v){if(Array.isArray(v))return v;if(typeof v==='string'&&v.trim()){try{const p=JSON.parse(v);return Array.isArray(p)?p:[]}catch(e){return v.split(/[,;]/).map(s=>s.trim()).filter(Boolean)}}return[]}
+function normRecipe(o){
+ const ins=o.instructions;let instructions='';
+ if(Array.isArray(ins))instructions=ins.map(s=>typeof s==='string'?s:(s&&(s.text||s.step_text))||'').filter(Boolean).join('\n\n');
+ else if(typeof ins==='string'){const t=ins.trim();if(t.startsWith('[')){try{instructions=JSON.parse(t).map(s=>typeof s==='string'?s:s.text||'').join('\n\n')}catch(e){instructions=t}}else instructions=t}
+ const rawIngs=Array.isArray(o.ingredients)?o.ingredients:asArr(o.ingredients);
+ const ingredients=rawIngs.map(i=>typeof i==='string'?{qty:null,unit:'',name:i}:{qty:num(i.qty??i.amount??i.quantity),unit:String(i.unit||''),name:String(i.name||i.ingredient||'').trim(),aisle:i.aisle||i.cat||i.category||''})
+  .filter(i=>i.name).map(i=>({...i,aisle:fixAisle(i.aisle,i.name)}));
+ const src=o.source_url||o.sourceUrl||o.source||'';
+ return{id:o.id&&o.app?o.id:undefined,oldId:o.id!=null?String(o.id):undefined,title:String(o.title||o.name||'Naamloos recept').trim(),
+  portions:num(o.portions??o.servings)||2,prepTime:num(o.prepTime??o.prep_time_minutes??o.total_time??o.prep_time),kcal:num(o.kcal),
+  cats:asArr(o.cats??o.tags).map(s=>String(s).toLowerCase().trim()).filter(Boolean).slice(0,8),
+  source:/^(manual|import|url|screenshot)$/i.test(src)?'':String(src),ingredients,instructions,notes:String(o.notes||o.description||'').trim()}}
+function parseCSV(t){const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x!==''))rows.push(row);row=[]}else f+=c}
+ row.push(f);if(row.some(x=>x!==''))rows.push(row);if(rows.length<2)return[];const hd=rows[0].map(h=>h.trim());
+ return rows.slice(1).map(r=>Object.fromEntries(hd.map((h,i)=>[h,r[i]??''])))}
+function readImport(text){
+ text=String(text||'').replace(/^\uFEFF/,'').trim();if(!text)throw new Error('Leeg');
+ let data;
+ if(text[0]==='{'||text[0]==='['||text[0]==='"'){data=JSON.parse(text);if(typeof data==='string')data=JSON.parse(data)}
+ else data=parseCSV(text);
+ if(data&&data.app==='mise-en-place')return{kind:'Back-up van deze app',recipes:(data.recipes||[]).map(r=>({...r,_keepId:true})),backup:data};
+ if(data&&Array.isArray(data.customRecipes))return{kind:'Oude app (opgeslagen in de browser)',recipes:data.customRecipes.map(normRecipe)};
+ if(data&&Array.isArray(data.recipes))return{kind:'Lijst met recepten',recipes:data.recipes.map(normRecipe)};
+ if(Array.isArray(data))return{kind:data[0]&&('servings' in data[0]||'user_id' in data[0])?'Export uit de oude database':'Lijst met recepten',recipes:data.filter(x=>x&&(x.title||x.name)).map(normRecipe)};
+ if(data&&(data.title||data.name))return{kind:'Eén recept',recipes:[normRecipe(data)]};
+ throw new Error('Geen recepten gevonden in dit bestand')}
+
+/* ---------- more: backup & import ---------- */
+function renderMore(){
+ const sd=S.settings;
+ $('#v-more').innerHTML='<div class="tools"><h2>Back-up en import</h2></div><div class="panels">'
+  +'<div class="panel"><h3>Oude recepten terughalen</h3><p>Plak hieronder een export van je oude recepten of kies het bestand. De app herkent drie soorten: een CSV- of JSON-export van de tabel <code>recipes</code> uit Supabase, de gegevens uit de browser waarin je de oude app gebruikte, en een back-up van deze app.</p>'
+  +'<details><summary><b>Zo haal je de export uit Supabase</b></summary><ol><li>Ga naar supabase.com en log in.</li><li>Open het project van de app. Staat er dat het gepauzeerd is, klik dan op <b>Restore project</b> en wacht tot het weer draait.</li><li>Open de <b>Table Editor</b> en kies de tabel <code>recipes</code>.</li><li>Kies <b>Export</b> en dan <b>Export as CSV</b>, en kies dat bestand hieronder. Doe hetzelfde met <code>catalog_recipes</code> als je recepten uit de catalogus wil.</li></ol><p class="small mut">Lukt de knop niet: open de <b>SQL Editor</b>, voer <code>select * from recipes;</code> uit en download het resultaat als CSV.</p></details>'
+  +'<details><summary><b>Zo haal je recepten uit de browser van de oude app</b></summary><ol><li>Open de oude app in de browser op de computer waar je hem gebruikte.</li><li>Druk op F12 en kies het tabblad <b>Console</b>.</li><li>Typ <code>copy(localStorage.getItem("mp_state_v3"))</code> en druk op Enter. Vraagt de browser eerst om plakken toe te staan, typ dan wat hij vraagt.</li><li>Plak het resultaat (Ctrl+V) in het vak hieronder.</li></ol><p class="small mut">Dit vindt recepten die nooit tot bij de server geraakt zijn. Op een iPhone gaat dit niet.</p></details>'
+  +'<label style="margin-top:12px">Plak hier<textarea id="m-txt" rows="5" placeholder="CSV of JSON…"></textarea></label><div class="tools" style="margin:10px 0 0"><input type="file" id="m-file" accept=".csv,.json,.txt,text/csv,application/json" aria-label="Kies een bestand" style="max-width:320px"><button class="pri" id="m-read">Lees in</button></div><div id="m-prev"></div></div>'
+  +'<div class="panel"><h3>Back-up</h3><p>Je gegevens staan bij Claude, gekoppeld aan je account. Download af en toe een back-up als bestand, dan heb je altijd een eigen kopie. Een back-up zet je terug via het vak hiernaast.</p><p id="m-bkinfo" class="small mut"></p>'
+  +'<div class="tools"><button class="pri" id="m-dl"'+(S.dl?'':' hidden')+'>Download back-up</button><button id="m-copy">Kopieer back-up als tekst</button></div><textarea id="m-bk" rows="4" readonly hidden></textarea></div>'
+  +'<div class="panel"><h3>Instellingen</h3><div class="g4"><label>Week begint op<select id="m-dow">'+DOWL.map((n,i)=>'<option value="'+i+'"'+(Number(sd.weekStartDow)===i?' selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Standaard aantal porties<input id="m-port" inputmode="decimal" value="'+esc(sd.portions||2)+'"></label></div>'
+  +'<p class="small mut" style="margin-top:10px">Het aantal porties wordt voorgesteld als je iets inplant. De boodschappenlijst rekent de hoeveelheden om naar het aantal porties dat je inplant.</p></div>'
+  +'<div class="panel"><h3>Delen met huisgenoten</h3><p>Ga naar Weekmenu en klik op <b>Weekmenu delen</b>. Je kiest welke maaltijden erin komen en kopieert de tekst naar WhatsApp of een mail. Je huisgenoten hebben dan geen account of app nodig.</p><p class="small mut">Je kan deze pagina ook via de knop Delen van claude.ai delen, maar dan zien ze alles, ook je recepten. Alleen jij kan iets wijzigen.</p></div>'
+  +'</div>';
+ renderBackupInfo();
+ $('#m-dow').onchange=e=>{if(!need())return;saveSettings({weekStartDow:Number(e.target.value)});S.weekSet=false;S.week=startOf(today(),Number(e.target.value));subWeek()};
+ $('#m-port').onchange=e=>{if(!need())return;saveSettings({portions:num(e.target.value)||2})};
+ $('#m-file').onchange=async e=>{const f=e.target.files[0];if(f){$('#m-txt').value=await f.text();doRead()}};
+ $('#m-read').onclick=doRead;
+ $('#m-dl').onclick=async()=>{const b=await backup();if(!b)return;try{await S.dl.save({filename:'mise-en-place-backup-'+today()+'.json',data:b});saveSettings({lastBackup:Date.now()});toast('Back-up opgeslagen.')}catch(e){if(e&&e.code!=='declined')toast('Downloaden lukte niet ('+(e&&e.code||'fout')+'). Gebruik "Kopieer back-up als tekst".',{err:true})}};
+ $('#m-copy').onclick=async()=>{const b=await backup();if(!b)return;const ta=$('#m-bk');ta.hidden=false;ta.value=b;copy(b,ta);saveSettings({lastBackup:Date.now()})};
+}
+function renderBackupInfo(){const el=$('#m-bkinfo');if(!el)return;const n=[...S.recipes.values()].filter(r=>!r.deletedAt).length;const lb=S.settings.lastBackup;
+ el.textContent=n+' recepten in de app. '+(lb?'Laatste back-up: '+fmtDayLong(iso(new Date(lb)))+'.':'Nog geen back-up gemaakt.')}
+async function backup(){if(!need())return null;try{const[p,g]=await Promise.all([S.db.collection('plan').get(),S.db.collection('groceries').get()]);
+ return JSON.stringify({app:'mise-en-place',version:2,exportedAt:new Date().toISOString(),settings:S.settings,recipes:[...S.recipes.values()],plan:p.docs.map(d=>({...d.data(),id:d.id})),groceries:g.docs.map(d=>({...d.data(),id:d.id}))},null,1)}
+ catch(e){toast('Back-up maken lukte niet ('+(e&&e.code||'fout')+').',{err:true});return null}}
+let imp=null;
+function doRead(){const out=$('#m-prev');try{imp=readImport($('#m-txt').value)}catch(e){imp=null;out.innerHTML='<p class="banner" style="margin-top:12px"></p>';out.firstChild.textContent='Dit kon ik niet lezen: '+(e.message||e)+'. Plak een CSV- of JSON-export.';return}
+ const have=new Map([...S.recipes.values()].map(r=>[norm(r.title),r]));const ids=new Set(S.recipes.keys());
+ imp.rows=imp.recipes.map((r,i)=>{const dup=(r._keepId&&ids.has(r.id))||have.has(norm(r.title));return{i,r,dup}});
+ const nNew=imp.rows.filter(x=>!x.dup).length;
+ out.innerHTML='<p style="margin-top:14px"><b>'+esc(imp.kind)+'</b>: '+imp.rows.length+' recepten gevonden, waarvan '+nNew+' nieuw. Recepten met dezelfde naam als een bestaand recept staan standaard uit, zodat er niets dubbel komt of overschreven wordt.</p>'
+  +(imp.backup&&imp.backup.plan&&imp.backup.plan.length?'<label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-bottom:8px"><input type="checkbox" id="m-plan" style="width:20px;min-height:0"> Ook het weekmenu en de boodschappenlijsten uit de back-up terugzetten ('+imp.backup.plan.length+' gerechten)</label>':'')
+  +'<div class="scroll"><table><thead><tr><th><input type="checkbox" id="m-all" aria-label="Alles selecteren" style="width:18px;min-height:0"></th><th>Naam</th><th>Ingrediënten</th><th>Status</th></tr></thead><tbody>'
+  +imp.rows.map(x=>'<tr><td><input type="checkbox" data-i="'+x.i+'" style="width:18px;min-height:0"'+(x.dup?'':' checked')+' aria-label="Importeer '+esc(x.r.title)+'"></td><td>'+esc(x.r.title)+'</td><td>'+(x.r.ingredients||[]).length+'</td><td>'+(x.dup?'<span class="mut">Bestaat al</span>':'Nieuw')+'</td></tr>').join('')
+  +'</tbody></table></div><div class="tools" style="margin-top:12px"><button class="pri" id="m-go">Importeer selectie</button><span id="m-st" class="small mut" aria-live="polite"></span></div>';
+ $('#m-all').onchange=e=>$$('[data-i]',out).forEach(c=>c.checked=e.target.checked);
+ $('#m-go').onclick=doImport}
+async function doImport(){if(!need()||!imp)return;const sel=$$('#m-prev [data-i]:checked').map(c=>imp.rows[+c.dataset.i].r);const withPlan=$('#m-plan')&&$('#m-plan').checked;
+ if(!sel.length&&!withPlan){$('#m-st').textContent='Niets geselecteerd.';return}
+ const go=$('#m-go');go.disabled=true;let ok=0,fail=0;const now=Date.now();
+ for(const r of sel){const id=r._keepId&&r.id?r.id:uid();const body={...r};delete body.id;delete body._keepId;body.createdAt=body.createdAt||now;body.updatedAt=now;if(body.deletedAt===undefined)body.deletedAt=null;
+  for(const k of Object.keys(body))if(body[k]===undefined)delete body[k];
+  $('#m-st').textContent='Bezig: '+(ok+fail+1)+' van '+sel.length+'…';
+  (await save('recipes/'+id,()=>S.db.doc('recipes/'+id).set(body)))?ok++:fail++}
+ if(withPlan){for(const p of imp.backup.plan){const b={...p};delete b.id;await save('plan/'+p.id,()=>S.db.doc('plan/'+p.id).set(b))}
+  for(const g of imp.backup.groceries||[]){const b={...g};delete b.id;await save('groceries/'+g.id,()=>S.db.doc('groceries/'+g.id).set(b))}}
+ go.disabled=false;$('#m-st').textContent=pl(ok,'recept','recepten')+' geïmporteerd'+(fail?', '+fail+' mislukt':'')+(withPlan?', weekmenu teruggezet':'')+'.';
+ toast(pl(ok,'recept','recepten')+' geïmporteerd.')}
+
+init();
+}
+</script>
+</body>
+</html>
