@@ -394,7 +394,7 @@ async function init(){
    if(!s.metadata.fromCache&&!S.loaded){S.loaded=true;clearTimeout(timer);note('');status()}renderData()},dbErr);
  db.doc('settings/main').onSnapshot(s=>{if(s.exists){S.settings={...S.settings,...s.data()};if(!S.weekSet){S.week=startOf(today(),Number(S.settings.weekStartDow)||0);}}subWeek();renderData()},dbErr);
  subWeek();
- C.use('sample').then(f=>{S.sample=f;if(f&&f.limits)f.limits().then(l=>{S.imgOk=!!(l&&l.images);S.imgTypes=l&&l.images&&l.images.mediaTypes}).catch(()=>{});render()}).catch(()=>{});
+ C.use('sample').then(f=>{S.sample=f;if(f&&f.limits)f.limits().then(l=>{S.imgOk=!!(l&&l.images);S.imgTypes=l&&l.images&&l.images.mediaTypes;S.webOk=!!(l&&l.webSearch);render()}).catch(()=>{});render()}).catch(()=>{});
  C.use('downloads').then(f=>{S.dl=f;if(S.tab==='meer')render()}).catch(()=>{});
 }
 
@@ -578,7 +578,7 @@ function renderRecList(){if(S.tab!=='recepten'||!$('#r-grid'))return;
  const q=norm(S.q);const all=[...S.recipes.values()];const live=all.filter(r=>!r.deletedAt);const trashN=all.length-live.length;const incN=live.filter(incomplete).length;
  const rs=all.filter(r=>S.trash?r.deletedAt:!r.deletedAt).filter(r=>!S.tag||(S.tag==='__inc'?incomplete(r):(r.cats||[]).includes(S.tag)))
   .filter(r=>!q||norm(r.title).includes(q)||(r.ingredients||[]).some(i=>norm(i.name).includes(q))).sort((a,b)=>a.title.localeCompare(b.title,'nl'));
- $('#r-count').innerHTML=S.trash?'Prullenbak':'<b>'+live.length+'</b> recepten in je bibliotheek';
+ $('#r-count').innerHTML=S.trash?'Prullenbak':'<b>'+live.length+'</b> recepten in je bibliotheek'+(S.sample?' · Tip: plak een receptlink (Ctrl+V) om het recept meteen in te lezen':'');
  $('#r-tags').innerHTML=S.trash?'':'<button class="chip" data-tag="" aria-pressed="'+(!S.tag)+'">Alle</button>'+allTags().slice(0,14).map(t=>'<button class="chip" data-tag="'+esc(t)+'" aria-pressed="'+(t===S.tag)+'">'+esc(t[0].toUpperCase()+t.slice(1))+'</button>').join('')
   +(incN?'<button class="chip warn" data-tag="__inc" aria-pressed="'+(S.tag==='__inc')+'">Onvolledig ('+incN+')</button>':'');
  $('#r-grid').innerHTML=rs.length?'<div class="rgrid">'+rs.map(r=>{const col=catCol(r),inc=incomplete(r);
@@ -601,7 +601,7 @@ function showRecipe(r,planned){
  const ingHtml=()=>ings.map(i=>{const q=num(i.qty);return '<li><b>'+esc([q?fmtNum(q*por/base):'',i.unit||''].join(' ').trim())+'</b><span>'+esc(i.name)+'</span></li>'}).join('');
  const ey=planned?slotName(planned.slot)+' · '+fmtDayLong(planned.date):((r.cats||[]).join(' · ')||guessCat(r)).replace(/^./,c=>c.toUpperCase());
  let warn='';
- if(!r.deletedAt&&(!ings.length||!steps.length))warn='<div class="warnbox"><b>Dit recept is onvolledig</b>: '+(!ings.length&&!steps.length?'er staan geen ingrediënten en geen bereiding in.':!ings.length?'er staan geen ingrediënten in.':'er staat geen bereiding in.')+' Zo stond het al in de oude app. Laat Claude een voorstel maken op basis van de naam'+(ings.length?' en de ingrediënten':'')+', of vul het zelf aan met Bewerken.'+(src?' Heb je de bronpagina nog, plak dan de tekst ervan via Inlezen met Claude: dan krijg je het echte recept.':'')+(S.sample?'<div class="acts"><button type="button" class="pri" id="d-ai">'+ic('spark')+'Aanvullen met Claude</button></div>':'')+'</div>';
+ if(!r.deletedAt&&(!ings.length||!steps.length))warn='<div class="warnbox"><b>Dit recept is onvolledig</b>: '+(!ings.length&&!steps.length?'er staan geen ingrediënten en geen bereiding in.':!ings.length?'er staan geen ingrediënten in.':'er staat geen bereiding in.')+' Zo stond het al in de oude app. Laat Claude een voorstel maken op basis van de naam'+(ings.length?' en de ingrediënten':'')+', of vul het zelf aan met Bewerken.'+(src?' Dit recept heeft een bronlink: lees het daar opnieuw in om het echte recept terug te krijgen.':'')+(S.sample?'<div class="acts">'+(src?'<button type="button" class="pri" id="d-url">'+ic('spark')+'Opnieuw inlezen van de link</button>':'')+'<button type="button"'+(src?'':' class="pri"')+' id="d-ai">'+ic('spark')+'Aanvullen met Claude</button></div>':'')+'</div>';
  const d=dlg('<div class="rhd c-'+col+'"><div class="tt"><div class="ey">'+esc(ey)+'</div><h2>'+esc(r.title)+'</h2></div><button value="cancel" class="x" aria-label="Sluiten">'+ic('x')+'</button></div>'
   +'<div class="rbody">'+warn
   +(r.thumb?'<div class="photo"><img id="ph-img" alt="Foto van '+esc(r.title)+'" src="'+(IMG.test(r.thumb)?esc(r.thumb):'')+'">'+(r.deletedAt?'':'<div class="acts"><button type="button" id="ph-ch">Andere foto</button><button type="button" id="ph-rm">Verwijderen</button></div>')+'</div>':(r.deletedAt?'':'<button type="button" class="addph" id="ph-add">'+ic('plus')+'Foto toevoegen</button>'))
@@ -620,7 +620,7 @@ function showRecipe(r,planned){
  if(r.deletedAt){$('#d-restore').onclick=()=>{if(!need())return;save('recipes/'+r.id,()=>S.db.doc('recipes/'+r.id).update({deletedAt:null}));d.close();toast('Recept teruggezet.')};
   let armed=0;$('#d-purge').onclick=e=>{if(!need())return;if(Date.now()-armed>4000){armed=Date.now();e.currentTarget.textContent='Zeker? Klik nog eens';return}d.close();save('recipes/'+r.id,()=>S.db.doc('recipes/'+r.id).delete())};return}
  $('#d-edit').onclick=()=>openEditor(r);
- if($('#d-ai'))$('#d-ai').onclick=()=>completeAI(r);
+ if($('#d-ai'))$('#d-ai').onclick=()=>completeAI(r);if($('#d-url'))$('#d-url').onclick=()=>openAI(src,r);
  if(r.thumb&&S.db)S.db.doc('photos/'+r.id).get().then(x=>{const v=x.exists&&x.data().data;if(v&&IMG.test(v)&&$('#ph-img'))$('#ph-img').src=v}).catch(()=>{});
  const pick=()=>$('#ph-file').click();if($('#ph-add'))$('#ph-add').onclick=pick;if($('#ph-ch'))$('#ph-ch').onclick=pick;
  if($('#ph-rm'))$('#ph-rm').onclick=()=>{if(!need())return;save('recipes/'+r.id,()=>S.db.doc('recipes/'+r.id).update({thumb:null}));save('photos/'+r.id,()=>S.db.doc('photos/'+r.id).delete());const nr={...r,thumb:null};S.recipes.set(r.id,nr);showRecipe(nr,planned)};
@@ -693,13 +693,16 @@ const AI_PROMPT='Zet dit recept om naar JSON voor een Vlaamse maaltijdplanner. A
 +'- cats: 1 tot 4 korte labels in kleine letters, zoals soep, pasta, vis, vlees, vegetarisch, salade, ontbijt, snel, ovenschotel.\n'
 +'- source: de webadres van het recept als dat in de tekst staat, anders leeg.\n- Negeer reclame, reacties en navigatie van een webpagina.\n';
 let aiCtl=null;
-function openAI(){
- const d=dlg('<h2>Recept inlezen met Claude</h2><p class="mut" style="margin:0">Plak de tekst van een receptpagina (op de website: Ctrl+A en daarna Ctrl+C), of kies een foto of screenshot van het recept. Je controleert het resultaat voor het wordt opgeslagen.</p>'
-  +'<label>Tekst van het recept<textarea id="a-txt" rows="9" placeholder="Plak hier…"></textarea></label>'
+function openAI(startUrl,target){
+ const d=dlg('<h2>Recept inlezen met Claude</h2><p class="mut" style="margin:0">Plak een link naar een receptpagina, de tekst van zo\'n pagina (Ctrl+A en daarna Ctrl+C), of kies een foto of screenshot van het recept. Je controleert het resultaat voor het wordt opgeslagen.</p>'
+  +'<label>Link naar het recept<input id="a-url" type="url" inputmode="url" placeholder="https://…" value="'+esc(startUrl||'')+'"></label>'
+  +'<label>Of de tekst van het recept<textarea id="a-txt" rows="9" placeholder="Plak hier…"></textarea></label>'
   +'<label'+(S.imgOk?'':' hidden')+'>Foto of screenshot<input type="file" id="a-img" accept="'+esc((S.imgTypes||['image/*']).join(','))+'" multiple></label>'
   +'<p id="a-st" class="small mut" style="margin:0" aria-live="polite"></p><div class="dfoot"><button value="cancel" id="a-cancel">Annuleren</button><button type="button" class="pri" id="a-go">Lees recept</button></div>');
  $('#a-cancel').onclick=()=>aiCtl&&aiCtl.abort();
- $('#a-go').onclick=async()=>{const txt=$('#a-txt').value.trim().slice(0,60000);const files=$('#a-img')?[...$('#a-img').files]:[];
+ $('#a-url').addEventListener('paste',()=>setTimeout(()=>{if(oneUrl($('#a-url').value))$('#a-go').click()},0));
+ $('#a-go').onclick=async()=>{let txt=$('#a-txt').value.trim().slice(0,60000);const url=oneUrl($('#a-url').value)||(oneUrl(txt)&&!$('#a-img')?.files.length?oneUrl(txt):'');
+  if(url){$('#a-txt').value=txt===url?'':txt;return importUrl(url,target)}const files=$('#a-img')?[...$('#a-img').files]:[];
   if(!txt&&!files.length){$('#a-st').textContent='Plak eerst tekst of kies een afbeelding.';return}
   const go=$('#a-go');go.disabled=true;$('#a-st').textContent='Claude leest het recept. Dit duurt meestal 10 tot 60 seconden…';aiCtl=new AbortController();
   try{const prompt=AI_PROMPT+(files.length?'\nHet recept staat op de bijgevoegde afbeelding(en).'+(txt?' Extra tekst:\n'+txt:''):'\nHet recept:\n<<<\n'+txt+'\n>>>');
@@ -709,7 +712,28 @@ function openAI(){
   catch(e){const m={cancelled:'',not_granted:'Je hebt de app geen toestemming gegeven om Claude te gebruiken.',rate_limited:'Je hebt even te veel gevraagd. Probeer het over enkele minuten opnieuw.',invalid_json:'Claude kon er geen recept in herkennen. Probeer meer van de tekst te plakken.',image_rejected:'Deze afbeelding wordt niet aanvaard. Probeer een JPG of PNG.',refused:'Claude weigerde dit te verwerken.',prompt_too_large:'De tekst is te lang. Plak alleen het recept.'};
    if($('#a-st'))$('#a-st').textContent=(e&&m[e.code]!=null)?m[e.code]:'Er liep iets mis ('+(e&&e.code||'onbekend')+'). Probeer het opnieuw.'}
   finally{if($('#a-go'))go.disabled=false;aiCtl=null}};
+ if(oneUrl(startUrl))setTimeout(()=>$('#a-go').click(),0);else setTimeout(()=>{const u=$('#a-url');if(u&&!$('#a-txt').value)u.focus()},30);
 }
+function oneUrl(t){t=String(t||'').trim();if(!/^https?:\/\/\S+$/i.test(t))return'';try{const u=new URL(t);return u.protocol==='https:'||u.protocol==='http:'?u.href:''}catch(e){return''}}
+async function importUrl(url,target){
+ const st=$('#a-st'),go=$('#a-go');
+ if(!S.webOk){st.textContent='Opzoeken via een link kan hier niet: Claude mag in deze app niet op het web zoeken. Open de pagina, kopieer de tekst (Ctrl+A, Ctrl+C) en plak die in het tekstvak.';return}
+ go.disabled=true;st.textContent='Claude zoekt het recept op deze pagina op. Dit duurt meestal 20 tot 90 seconden…';aiCtl=new AbortController();
+ const prompt=AI_PROMPT+'\nHet recept staat op deze webpagina:\n'+url+'\nZoek met web search precies deze pagina op (zoek op de naam van de website en de woorden uit het webadres) en neem het recept van die pagina over: de titel, alle ingrediënten met de hoeveelheden zoals ze daar staan, en alle bereidingsstappen. Verzin niets en vul niets aan uit andere recepten. '
+  +'Voeg aan het JSON-object deze extra velden toe: "found" (true als je de ingrediënten én de bereiding van precies deze pagina gevonden hebt, anders false), "foundUrl" (het webadres waar je het recept vond) en "missing" (een korte zin in het Nederlands over wat je niet kon vinden, of leeg). Vind je het recept van deze pagina niet, zet dan "found" op false en laat ingredients en instructions leeg.';
+ try{const res=await S.sample.json(prompt,{webSearch:true,signal:aiCtl.signal});
+  if(!res||typeof res!=='object')throw{code:'invalid_json'};const r=normRecipe(res);delete r.id;r.source=url;
+  if(!res.found||!r.ingredients.length||!r.instructions){if($('#a-st'))$('#a-st').textContent='Claude vond het recept van deze pagina niet volledig'+(res.missing?' ('+String(res.missing).slice(0,200)+')':'')+'. Open de pagina, kopieer de tekst (Ctrl+A, Ctrl+C) en plak die hieronder; dan lukt het wel.';return}
+  const fu=httpsUrl(res.foundUrl);const same=fu&&new URL(fu).hostname.replace(/^www\./,'')===new URL(url).hostname.replace(/^www\./,'');
+  const banner='Opgezocht door Claude via de link, nog niet opgeslagen. Claude kan de pagina niet zelf openen en zocht ze op het web op'+(same?'':', en vond het recept mogelijk op een andere website ('+(fu?new URL(fu).hostname:'onbekend')+')')+'. Vergelijk de hoeveelheden met de pagina en klik op Opslaan.';
+  if(target){const m={...target,title:target.title||r.title,ingredients:r.ingredients,instructions:r.instructions,portions:r.portions||target.portions,prepTime:r.prepTime||target.prepTime,kcal:r.kcal||target.kcal,cats:(target.cats||[]).length?target.cats:r.cats,source:url};openEditor(m,banner)}
+  else openEditor(r,banner)}
+ catch(e){const m={cancelled:'',not_granted:'Je hebt de app geen toestemming gegeven om Claude te gebruiken.',rate_limited:'Je hebt even te veel gevraagd. Probeer het over enkele minuten opnieuw.',invalid_json:'Claude kon op die pagina geen recept vinden. Plak de tekst van de pagina in het tekstvak.',refused:'Claude weigerde dit te verwerken.'};
+  if($('#a-st'))$('#a-st').textContent=(e&&m[e.code]!=null)?m[e.code]:'Er liep iets mis ('+(e&&e.code||'onbekend')+'). Probeer het opnieuw, of plak de tekst van de pagina.'}
+ finally{if($('#a-go'))$('#a-go').disabled=false;aiCtl=null}
+}
+document.addEventListener('paste',e=>{const t=e.target;if(t&&(t.closest('input,textarea,select,[contenteditable]')||t.isContentEditable))return;if($('#dlg').open||!S.sample)return;
+ const u=oneUrl(e.clipboardData&&e.clipboardData.getData('text'));if(!u)return;e.preventDefault();openAI(u)});
 
 /* ---------- import & normalise ---------- */
 function asArr(v){if(Array.isArray(v))return v;if(typeof v==='string'&&v.trim()){try{const p=JSON.parse(v);return Array.isArray(p)?p:[]}catch(e){return v.split(/[,;]/).map(s=>s.trim()).filter(Boolean)}}return[]}
